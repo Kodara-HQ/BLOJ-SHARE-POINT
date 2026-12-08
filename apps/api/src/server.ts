@@ -11,7 +11,7 @@ async function main(): Promise<void> {
   loadDotEnv();
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
-  const db = createDb(env.DATABASE_URL, { poolMax: env.DB_POOL_MAX, logger });
+  const db = createDb(env.DATABASE_URL, { poolMax: env.DB_POOL_MAX, sslCaPath: env.DB_SSL_CA, logger });
 
   await ensureStorageLayout(
     env.STORAGE_ROOT,

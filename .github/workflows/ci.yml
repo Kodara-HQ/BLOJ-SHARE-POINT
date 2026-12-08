@@ -28,14 +28,20 @@ jobs:
       TEST_DATABASE_URL: mysql://root:ci-root-password@127.0.0.1:3306/dmcs_test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
+
+      - name: Export MySQL CA for verified TLS
+        run: |
+          docker cp ${{ job.services.mysql.id }}:/var/lib/mysql/ca.pem "$RUNNER_TEMP/mysql-ca.pem"
+          echo "DB_SSL_CA=$RUNNER_TEMP/mysql-ca.pem" >> "$GITHUB_ENV"
+
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck

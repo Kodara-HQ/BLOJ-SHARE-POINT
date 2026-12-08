@@ -16,12 +16,24 @@ const envSchema = z
     DATABASE_URL: mysqlUrl,
     MIGRATION_DATABASE_URL: mysqlUrl.optional(),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    /** MySQL's CA certificate (ca.pem in the MySQL data directory). Enables verified TLS to the database. */
+    DB_SSL_CA: z
+      .string()
+      .refine((p) => path.isAbsolute(p), 'must be an absolute path')
+      .optional(),
     STORAGE_ROOT: z
       .string()
       .min(1)
       .refine((p) => path.isAbsolute(p), 'must be an absolute path'),
   })
   .superRefine((env, ctx) => {
+    if (env.NODE_ENV === 'production' && !env.DB_SSL_CA) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DB_SSL_CA'],
+        message: 'is required in production (verified TLS to MySQL)',
+      });
+    }
     if (env.NODE_ENV === 'production' && !env.PUBLIC_BASE_URL.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['PUBLIC_BASE_URL'], message: 'must use https in production' });
     }

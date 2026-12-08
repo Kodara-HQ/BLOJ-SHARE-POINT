@@ -34,6 +34,9 @@ function normaliseForCompare(p: string): string {
  */
 export function resolveInsideRoot(root: string, relativePath: string): string {
   if (relativePath.includes('\0')) throw new StoragePathError('Path contains a NUL byte');
+  // Stored paths always use forward slashes. A backslash is a separator on Windows but a plain
+  // filename character on Linux, so reject it everywhere to behave identically on both.
+  if (relativePath.includes('\\')) throw new StoragePathError('Backslashes are not allowed in storage paths');
   if (path.isAbsolute(relativePath) || /^[a-zA-Z]:/.test(relativePath)) {
     throw new StoragePathError('Absolute paths are not allowed');
   }

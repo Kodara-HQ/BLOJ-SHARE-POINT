@@ -5,7 +5,8 @@
 import { DEFAULT_DEPARTMENTS, DEFAULT_ROLE_PERMISSIONS, PERMISSION_CODES, ROLES } from '@dmcs/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDb, parseMysqlUrl, type Knex } from '../../src/db/knex.js';
-import { migrationConfig, seedConfig } from '../../src/db/migrator.js';
+import { migrationConfig } from '../../src/db/migrator.js';
+import { seedReferenceData } from '../../src/db/seeds/referenceData.js';
 
 const url = process.env.TEST_DATABASE_URL;
 
@@ -63,7 +64,7 @@ describe.skipIf(!url)('database migrations & seed (MySQL 8)', () => {
   beforeAll(async () => {
     database = parseMysqlUrl(url!).database;
     if (!database.endsWith('_test')) throw new Error('TEST_DATABASE_URL database name must end in _test');
-    db = createDb(url!, { poolMax: 2 });
+    db = createDb(url!, { poolMax: 2, sslCaPath: process.env.DB_SSL_CA });
     const [[version]] = (await db.raw('SELECT VERSION() AS v')) as [[{ v: string }]];
     if (!/^8\./.test(version.v) || /mariadb/i.test(version.v)) {
       throw new Error(`MySQL 8.x required, got ${version.v}`);
@@ -81,8 +82,8 @@ describe.skipIf(!url)('database migrations & seed (MySQL 8)', () => {
   });
 
   it('seeds reference data idempotently', async () => {
-    await db.seed.run(seedConfig);
-    await db.seed.run(seedConfig);
+    await seedReferenceData(db);
+    await seedReferenceData(db);
     const count = async (t: string) => Number((await db(t).count<{ c: number }[]>({ c: '*' }))[0]!.c);
     expect(await count('roles')).toBe(ROLES.length);
     expect(await count('permissions')).toBe(PERMISSION_CODES.length);
@@ -102,7 +103,7 @@ describe.skipIf(!url)('database migrations & seed (MySQL 8)', () => {
       permission_id: download.id,
       scope: 'department',
     });
-    await db.seed.run(seedConfig);
+    await seedReferenceData(db);
     const grants = await db('role_permissions').where({ role_id: viewer.id });
     expect(grants).toHaveLength(2);
   });

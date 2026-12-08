@@ -1,7 +1,7 @@
 // Generated from database/schema.sql (Phase 1). Migrations are now the source of truth:
 // never edit an applied migration; add a new one instead.
 import type { Knex } from 'knex';
-import { runStatements } from '../migrator.js';
+import { runStatements } from '../sql.js';
 
 /** Access control & collaboration: ACLs, shares, external links, ONLYOFFICE presence and callbacks. */
 export const tables = [

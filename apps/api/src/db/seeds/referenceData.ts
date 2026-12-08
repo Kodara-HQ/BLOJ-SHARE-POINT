@@ -27,7 +27,7 @@ export const DEFAULT_CATEGORIES = [
  *  - role grants, departments, settings and categories are only inserted when missing,
  *    so changes made by administrators are never overwritten.
  */
-export async function seed(knex: Knex): Promise<void> {
+export async function seedReferenceData(knex: Knex): Promise<void> {
   await knex.transaction(async (trx) => {
     await trx('roles')
       .insert(

@@ -1,7 +1,7 @@
 // Generated from database/schema.sql (Phase 1). Migrations are now the source of truth:
 // never edit an applied migration; add a new one instead.
 import type { Knex } from 'knex';
-import { runStatements } from '../migrator.js';
+import { runStatements } from '../sql.js';
 
 /** Authentication: sessions, login history, password resets, MFA recovery codes. */
 export const tables = ['sessions', 'login_history', 'password_resets', 'mfa_recovery_codes'] as const;

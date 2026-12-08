@@ -23,10 +23,18 @@ describe('loadEnv', () => {
     }
   });
 
-  it('requires https in production', () => {
+  it('requires https and verified database TLS in production', () => {
+    const ca = process.platform === 'win32' ? 'C:\\mysql\\ca.pem' : '/etc/mysql/ca.pem';
+    const prod = { ...base, NODE_ENV: 'production' };
     expect(() =>
-      loadEnv({ ...base, NODE_ENV: 'production', PUBLIC_BASE_URL: 'http://documents.example.com' }),
+      loadEnv({ ...prod, PUBLIC_BASE_URL: 'http://documents.example.com', DB_SSL_CA: ca }),
     ).toThrow(/PUBLIC_BASE_URL: must use https/);
+    expect(() => loadEnv({ ...prod, PUBLIC_BASE_URL: 'https://documents.example.com' })).toThrow(
+      /DB_SSL_CA: is required in production/,
+    );
+    expect(
+      loadEnv({ ...prod, PUBLIC_BASE_URL: 'https://documents.example.com', DB_SSL_CA: ca }).DB_SSL_CA,
+    ).toBe(ca);
   });
 
   it('rejects non-mysql URLs and never echoes secret values', () => {

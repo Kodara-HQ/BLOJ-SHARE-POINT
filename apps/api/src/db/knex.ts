@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import knexFactory, { type Knex } from 'knex';
 
 export type { Knex };
@@ -6,6 +7,12 @@ import type { Logger } from '../lib/logger.js';
 
 export interface DbOptions {
   poolMax?: number;
+  /**
+   * Path to MySQL's CA certificate. When set, the connection uses TLS and verifies the server
+   * against this CA. MySQL 8.4's default caching_sha2_password authentication needs TLS unless
+   * the server's login cache happens to be warm (it is emptied on every MySQL restart).
+   */
+  sslCaPath?: string;
   /** Routes Knex driver warnings/errors into the structured logger instead of the console. */
   logger?: Logger;
 }
@@ -44,6 +51,9 @@ export function createDb(url: string, options: DbOptions = {}): Knex {
       supportBigNumbers: true,
       bigNumberStrings: false,
       dateStrings: false,
+      ...(options.sslCaPath && {
+        ssl: { ca: readFileSync(options.sslCaPath, 'utf8'), rejectUnauthorized: true },
+      }),
     },
     pool: {
       min: 0,

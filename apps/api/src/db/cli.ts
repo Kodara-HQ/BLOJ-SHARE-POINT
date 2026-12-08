@@ -2,7 +2,8 @@ import { loadEnv } from '../config/env.js';
 import { loadDotEnv } from '../config/loadDotEnv.js';
 import { createLogger } from '../lib/logger.js';
 import { createDb } from './knex.js';
-import { migrationConfig, seedConfig } from './migrator.js';
+import { migrationConfig } from './migrator.js';
+import { seedReferenceData } from './seeds/referenceData.js';
 
 const commands = ['latest', 'rollback', 'rollback-all', 'status', 'seed'] as const;
 type Command = (typeof commands)[number];
@@ -14,9 +15,16 @@ async function main(): Promise<void> {
   }
   loadDotEnv();
   const env = loadEnv();
-  const logger = createLogger(env.LOG_LEVEL === 'silent' ? 'info' : env.LOG_LEVEL);
+  // Always report results, even when the API itself is configured to log only warnings.
+  const logger = createLogger(
+    env.LOG_LEVEL === 'debug' || env.LOG_LEVEL === 'trace' ? env.LOG_LEVEL : 'info',
+  );
   // DDL runs as the migration user when configured (runtime user is DML-only).
-  const db = createDb(env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL, { poolMax: 1, logger });
+  const db = createDb(env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL, {
+    poolMax: 1,
+    sslCaPath: env.DB_SSL_CA,
+    logger,
+  });
 
   try {
     switch (command) {
@@ -49,8 +57,8 @@ async function main(): Promise<void> {
         break;
       }
       case 'seed': {
-        const [files] = (await db.seed.run(seedConfig)) as [string[]];
-        logger.info({ seeds: files }, 'Seeds run');
+        await seedReferenceData(db);
+        logger.info('Reference data seeded');
         break;
       }
     }
