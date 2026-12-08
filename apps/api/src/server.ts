@@ -12,6 +12,7 @@ import { usersAdminRouter } from './modules/users/users.admin.routes.js';
 import { orgRouter } from './modules/org/org.routes.js';
 import { libraryRouter } from './modules/library/library.routes.js';
 import { sharingRouter } from './modules/sharing/sharing.routes.js';
+import { approvalsRouter } from './modules/approvals/approvals.routes.js';
 import {
   createInternalApp,
   createOnlyofficeService,
@@ -49,6 +50,7 @@ async function main(): Promise<void> {
       libraryRouter(ctx),
       sharingRouter(ctx),
       onlyofficeRouter(ctx, onlyoffice),
+      approvalsRouter(ctx),
     ],
     readinessChecks: {
       database: async () => {

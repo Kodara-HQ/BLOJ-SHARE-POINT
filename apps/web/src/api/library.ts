@@ -95,6 +95,7 @@ export interface Version {
   contributors: UserRef[];
   createdAt: string;
   isCurrent: boolean;
+  approved: boolean;
 }
 
 export interface RecycleItem {

@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { FileStack, X } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { useApprovalCount } from '../../api/approvals';
 import { useMe } from '../../auth/context';
 import { canSeeAdministration } from '../../auth/permissions';
 import { NAV_ITEMS, type NavItem } from './navigation';
@@ -8,6 +9,19 @@ import { NAV_ITEMS, type NavItem } from './navigation';
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
+}
+
+function ApprovalBadge() {
+  const count = useApprovalCount().data ?? 0;
+  if (!count) return null;
+  return (
+    <span
+      className="ml-auto rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white"
+      aria-label={`${count} waiting for your review`}
+    >
+      {count}
+    </span>
+  );
 }
 
 function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
@@ -29,6 +43,7 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate: () => void 
       >
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{item.label}</span>
+        {item.to === '/approvals' && <ApprovalBadge />}
       </NavLink>
     </li>
   );

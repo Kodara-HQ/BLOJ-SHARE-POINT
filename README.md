@@ -15,7 +15,8 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 | 4 — Library               | ✅ Built and tested: folders, streaming upload with ClamAV scan, versions, preview, Recycle Bin, search                                                             |
 | 5 — Sharing & ACL         | ✅ Built and tested: shares with expiry/revoke, ACL editor with inheritance, Shared with/by me, external links (off by default)                                     |
 | 6 — ONLYOFFICE & versions | ✅ Built and tested against a simulated Document Server: editor, save callbacks, presence, force-save, new blank files. Real co-editing check pending on the server |
-| 7 — Approvals             | Next                                                                                                                                                                |
+| 7 — Approvals             | ✅ Built and tested: workflow builder, multi-step approvals with locking, reject, request changes and resubmit, cancel, comments                                    |
+| 8 — Notifications & audit | Next                                                                                                                                                                |
 
 ## Getting started (development)
 

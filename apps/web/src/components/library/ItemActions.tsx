@@ -4,6 +4,7 @@ import {
   Copy,
   Download,
   Eye,
+  CheckSquare,
   FilePen,
   FilePlus2,
   FolderInput,
@@ -48,6 +49,7 @@ import { Field } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
 import { ManageAccessDialog } from '../sharing/ManageAccessDialog';
 import { ShareDialog } from '../sharing/ShareDialog';
+import { SubmitApprovalDialog } from '../approvals/SubmitApprovalDialog';
 import { DetailsPanel } from './DetailsPanel';
 
 export type ItemAction =
@@ -56,6 +58,7 @@ export type ItemAction =
   | 'preview'
   | 'download'
   | 'share'
+  | 'approval'
   | 'access'
   | 'rename'
   | 'move'
@@ -88,6 +91,14 @@ export function availableActions(item: LibraryItem, opts: { editor?: boolean } =
     entries.push({ action: 'download', label: 'Download', icon: Download });
   }
   if (can(item, 'document.share')) entries.push({ action: 'share', label: 'Share…', icon: Share2 });
+  if (
+    item.kind === 'document' &&
+    can(item, 'document.edit') &&
+    !item.isLocked &&
+    item.status !== 'in_review'
+  ) {
+    entries.push({ action: 'approval', label: 'Submit for approval…', icon: CheckSquare });
+  }
   if (can(item, 'document.manage_permissions'))
     entries.push({ action: 'access', label: 'Manage access', icon: KeyRound });
   const root = item.kind === 'folder' && item.isRoot;
@@ -645,6 +656,9 @@ export function useItemActions() {
         </div>
       )}
       {dialog?.action === 'share' && <ShareDialog item={dialog.item} onClose={close} />}
+      {dialog?.action === 'approval' && dialog.item.kind === 'document' && (
+        <SubmitApprovalDialog item={dialog.item} onClose={close} />
+      )}
       {dialog?.action === 'access' && <ManageAccessDialog item={dialog.item} onClose={close} />}
       {dialog?.action === 'rename' && <RenameDialog item={dialog.item} onClose={close} />}
       {dialog?.action === 'delete' && <DeleteDialog item={dialog.item} onClose={close} />}

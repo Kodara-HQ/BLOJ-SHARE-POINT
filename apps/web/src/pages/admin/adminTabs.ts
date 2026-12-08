@@ -24,4 +24,9 @@ export const ADMIN_TABS: readonly AdminTab[] = [
     label: 'Roles & permissions',
     visible: (me) => can(me, 'admin.users.manage', 'admin.roles.manage', 'admin.departments.manage'),
   },
+  {
+    to: '/admin/workflows',
+    label: 'Approval workflows',
+    visible: (me) => can(me, 'admin.workflows.manage'),
+  },
 ];

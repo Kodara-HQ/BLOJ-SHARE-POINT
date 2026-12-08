@@ -2,11 +2,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { Download, History, Lock, RotateCcw, Upload, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { STATUS_LABEL, STATUS_TONE, useDocumentApprovals } from '../../api/approvals';
 import { errorMessage } from '../../api/client';
 import {
   can,
   downloadDocument,
   formatBytes,
+  formatDate,
   formatDateTime,
   libraryApi,
   libraryKeys,
@@ -33,6 +36,17 @@ const SOURCE_LABEL: Record<Version['source'], string> = {
   onlyoffice: 'Edited online',
   restore: 'Restored',
   copy: 'Copied',
+};
+
+const DOC_STATUS: Record<
+  DocumentItem['status'],
+  { label: string; tone: 'neutral' | 'brand' | 'success' | 'danger' }
+> = {
+  draft: { label: 'Draft', tone: 'neutral' },
+  in_review: { label: 'In review', tone: 'brand' },
+  approved: { label: 'Approved', tone: 'success' },
+  rejected: { label: 'Rejected', tone: 'danger' },
+  archived: { label: 'Archived', tone: 'neutral' },
 };
 
 function InfoTab({ doc }: { doc: DocumentItem }) {
@@ -82,6 +96,10 @@ function InfoTab({ doc }: { doc: DocumentItem }) {
         <dt className="text-slate-500">Version</dt>
         <dd>
           v{doc.currentVersion ?? 1} of {doc.versionCount}
+        </dd>
+        <dt className="text-slate-500">Status</dt>
+        <dd>
+          <Badge tone={DOC_STATUS[doc.status].tone}>{DOC_STATUS[doc.status].label}</Badge>
         </dd>
       </dl>
 
@@ -244,6 +262,7 @@ function VersionsTab({ doc }: { doc: DocumentItem }) {
             <div className="flex items-center gap-2">
               <span className="font-semibold text-slate-900">v{v.versionNumber}</span>
               {v.isCurrent && <Badge tone="brand">Current</Badge>}
+              {v.approved && <Badge tone="success">Approved</Badge>}
               <span className="text-slate-500">
                 {SOURCE_LABEL[v.source]}
                 {v.restoredFromVersion ? ` from v${v.restoredFromVersion}` : ''}
@@ -302,10 +321,41 @@ function VersionsTab({ doc }: { doc: DocumentItem }) {
   );
 }
 
+function ApprovalsTab({ doc }: { doc: DocumentItem }) {
+  const approvals = useDocumentApprovals(doc.uuid);
+  if (approvals.isPending) return <Skeleton className="h-24 w-full" />;
+  if (approvals.isError)
+    return <ErrorState error={approvals.error} onRetry={() => void approvals.refetch()} />;
+  if (!approvals.data.length) {
+    return <p className="text-sm text-slate-500">This document hasn’t been submitted for approval.</p>;
+  }
+  return (
+    <ul className="space-y-2">
+      {approvals.data.map((a) => (
+        <li key={a.uuid}>
+          <Link
+            to={`/approvals/${a.uuid}`}
+            className="block rounded-[var(--radius-control)] border border-slate-200 p-3 hover:bg-slate-50"
+          >
+            <span className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{a.title}</span>
+              <Badge tone={STATUS_TONE[a.status]}>{STATUS_LABEL[a.status]}</Badge>
+            </span>
+            <span className="mt-1 block text-xs text-slate-500">
+              v{a.versionNumber} · {a.workflow.name} · {formatDate(a.submittedAt)}
+              {a.currentStep ? ` · step ${a.currentStep.order}/${a.stepCount}: ${a.currentStep.name}` : ''}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Right-hand drawer with a document's details and version history (docs/06 "Details pane"). */
 export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => void }) {
   const doc = useDocument(uuid);
-  const [tab, setTab] = useState<'info' | 'versions'>('info');
+  const [tab, setTab] = useState<'info' | 'versions' | 'approvals'>('info');
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
 
@@ -357,7 +407,7 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
           aria-label="Document details"
           className="flex gap-1 border-b border-slate-200 px-4"
         >
-          {(['info', 'versions'] as const).map((t) => (
+          {(['info', 'versions', 'approvals'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -372,7 +422,7 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
               onClick={() => setTab(t)}
             >
               {t === 'versions' && <History className="size-4" aria-hidden />}
-              {t === 'info' ? 'Info' : 'Versions'}
+              {t === 'info' ? 'Info' : t === 'versions' ? 'Versions' : 'Approvals'}
             </button>
           ))}
         </div>
@@ -383,8 +433,10 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
             <ErrorState error={doc.error} onRetry={() => void doc.refetch()} />
           ) : tab === 'info' ? (
             <InfoTab key={doc.data.uuid + doc.data.currentVersion} doc={doc.data} />
-          ) : (
+          ) : tab === 'versions' ? (
             <VersionsTab doc={doc.data} />
+          ) : (
+            <ApprovalsTab doc={doc.data} />
           )}
         </div>
       </aside>

@@ -14,6 +14,8 @@ import { SetupMfaPage, SetupPasswordPage } from './pages/auth/AccountSetupPages'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { ApprovalDetailPage, ApprovalsPage } from './pages/approvals/ApprovalsPages';
+import { WorkflowsPage } from './pages/admin/WorkflowsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EditorPage } from './pages/editor/EditorPage';
 import {
@@ -71,6 +73,8 @@ export const routes: RouteObject[] = [
           { path: 'search', element: <SearchPage /> },
           { path: 'shared-with-me', element: <SharedWithMePage /> },
           { path: 'shared-by-me', element: <SharedByMePage /> },
+          { path: 'approvals', element: <ApprovalsPage /> },
+          { path: 'approvals/:uuid', element: <ApprovalDetailPage /> },
           { path: 'account/profile', element: <ProfilePage /> },
           { path: 'account/security', element: <SecurityPage /> },
           {
@@ -85,10 +89,11 @@ export const routes: RouteObject[] = [
               { path: 'groups', element: tab('/admin/groups', <GroupsPage />) },
               { path: 'groups/:id', element: tab('/admin/groups', <GroupDetailPage />) },
               { path: 'roles', element: tab('/admin/roles', <RolesPage />) },
+              { path: 'workflows', element: tab('/admin/workflows', <WorkflowsPage />) },
             ],
           },
           // Sections whose phase hasn't been built yet show a placeholder.
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 6).map((item) => ({
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 7).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

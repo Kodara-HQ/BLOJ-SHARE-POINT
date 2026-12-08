@@ -59,6 +59,8 @@ export interface VersionDto {
   contributors: UserRef[];
   createdAt: string;
   isCurrent: boolean;
+  /** An approval run on exactly this version finished as approved (docs/04 §3.8). */
+  approved: boolean;
 }
 
 const nameConflict = () => conflict('NAME_CONFLICT', 'An item with this name already exists in that folder');
@@ -663,6 +665,13 @@ export class DocumentsService extends LibraryBase {
         'u.first_name',
         'u.last_name',
       );
+    const approved = new Set(
+      (
+        await this.db('approvals')
+          .where({ document_id: row.id, status: 'approved' })
+          .distinct<{ version_id: number }[]>('version_id')
+      ).map((a) => a.version_id),
+    );
     return rows.map((r) => ({
       id: r.id,
       versionNumber: r.version_number,
@@ -678,6 +687,7 @@ export class DocumentsService extends LibraryBase {
         .map((c) => ({ uuid: c.uuid, displayName: `${c.first_name} ${c.last_name}` })),
       createdAt: new Date(r.created_at).toISOString(),
       isCurrent: r.id === row.current_version_id,
+      approved: approved.has(r.id),
     }));
   }
 

@@ -148,7 +148,7 @@ The internal routes are mounted on a **separate Express listener** (`10.10.0.10:
 | POST | `/approvals/:uuid/comments` | |
 | POST | `/approvals/:uuid/cancel` · `/resubmit` | Submitter. Resubmit binds the newest version |
 
-State machine: `in_progress → (all steps approved) approved` · `→ rejected` · `→ changes_requested → resubmit → in_progress` · `→ cancelled`. On `approved`, `documents.status = approved` and the version is marked official. Any later edit creates a new version, and the status drops back to `draft` with an "approved version: vN" badge kept in place.
+State machine: `in_progress → (all steps approved) approved` · `→ rejected` · `→ changes_requested → resubmit → in_progress` · `→ cancelled`. On `approved`, `documents.status = approved` and the version is marked approved in the version list. Any later edit creates a new version, and the status drops back to `draft` with an "approved version: vN" badge kept in place.
 
 ### 3.9 Dashboard, notifications, activity
 | Method | Path | Notes |
