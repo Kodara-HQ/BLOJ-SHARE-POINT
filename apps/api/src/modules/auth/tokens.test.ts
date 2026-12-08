@@ -12,6 +12,7 @@ describe('TokenService', () => {
       sub: 'user-uuid',
       sid: 'family-id',
       rst: ['mfa_setup'],
+      exp: expect.any(Number) as number,
     });
   });
 

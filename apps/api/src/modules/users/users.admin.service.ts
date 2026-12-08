@@ -477,6 +477,8 @@ export class UsersAdminService {
         trx,
       );
     });
+    // Open browsers of this user are signed out now, not at their next request.
+    await this.ctx.realtime.recheckUser(user.id);
     return this.get(uuid);
   }
 
@@ -569,6 +571,8 @@ export class UsersAdminService {
         trx,
       );
     });
+    // Open browsers of this user are signed out now, not at their next request.
+    await this.ctx.realtime.recheckUser(user.id);
     return this.get(uuid);
   }
 }

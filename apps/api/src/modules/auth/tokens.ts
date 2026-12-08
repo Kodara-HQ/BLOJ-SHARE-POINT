@@ -8,6 +8,8 @@ export interface AccessClaims {
   /** session family id (stable for the lifetime of one login) */
   sid: string;
   rst: Restriction[];
+  /** Expiry (seconds since epoch); set by verifyAccess. */
+  exp?: number;
 }
 
 const ISSUER = 'dmcs';
@@ -48,7 +50,7 @@ export class TokenService {
   async verifyAccess(token: string): Promise<AccessClaims> {
     const payload = await this.verify(token, ACCESS_AUDIENCE, 'access');
     if (typeof payload.sid !== 'string' || !Array.isArray(payload.rst)) throw new TokenError('invalid');
-    return { sub: payload.sub!, sid: payload.sid, rst: payload.rst as Restriction[] };
+    return { sub: payload.sub!, sid: payload.sid, rst: payload.rst as Restriction[], exp: payload.exp };
   }
 
   /** Short-lived token proving the password step succeeded; exchanged for a session after MFA. */

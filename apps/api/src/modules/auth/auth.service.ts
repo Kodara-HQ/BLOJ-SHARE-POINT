@@ -303,6 +303,7 @@ export class AuthService {
       .first();
     if (!row) return;
     await this.revokeFamily(row.family_id, 'logout');
+    await this.ctx.realtime.recheckUser(row.user_id);
     await this.ctx.audit.record({
       actorId: row.user_id,
       action: 'auth.logout',
@@ -317,6 +318,7 @@ export class AuthService {
       .where({ user_id: userId })
       .whereNull('revoked_at')
       .update({ revoked_at: new Date(), revoke_reason: 'logout' });
+    await this.ctx.realtime.recheckUser(userId);
     await this.ctx.audit.record({
       actorId: userId,
       action: 'auth.logout_all',
@@ -361,6 +363,7 @@ export class AuthService {
       .whereNull('revoked_at')
       .update({ revoked_at: new Date(), revoke_reason: 'logout' });
     if (!updated) throw new AppError(404, 'SESSION_NOT_FOUND', 'Session not found');
+    await this.ctx.realtime.recheckUser(userId);
     await this.ctx.audit.record({
       actorId: userId,
       action: 'auth.session_revoked',
@@ -452,6 +455,7 @@ export class AuthService {
         .whereNull('revoked_at')
         .update({ revoked_at: new Date(), revoke_reason: 'password_change' });
     });
+    await this.ctx.realtime.recheckUser(user.id);
     await this.ctx.audit.record({
       actorId: user.id,
       action: 'auth.password_changed',
@@ -540,6 +544,7 @@ export class AuthService {
         .whereNull('revoked_at')
         .update({ revoked_at: new Date(), revoke_reason: 'password_change' });
     });
+    await this.ctx.realtime.recheckUser(user.id);
     await this.ctx.audit.record({
       actorId: user.id,
       action: 'auth.password_reset',

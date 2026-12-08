@@ -158,3 +158,20 @@ Settled in `apps/api/src/modules/approvals/` and pinned by `test/integration/app
 - **Resubmit** (submitter only, after Request changes) binds the newest version and starts again from step 1. **Cancel**: the submitter or a workflow administrator.
 - **Visibility.** An approval is visible to anyone who can view its document, plus the submitter. The `all` box needs `admin.workflows.manage`.
 - **Notifications** are written to the `notifications` table on every transition (the actor is never notified). Delivering them (bell, email, live updates) is Phase 8, as are reminders and escalation for overdue steps.
+
+## 10. Implementation decisions (Phase 8 — notifications and audit)
+
+Settled in `apps/api/src/modules/notifications/`, `modules/realtime/` and `src/db/grants.ts`, pinned by `test/integration/notifications.test.ts`:
+
+- **Who hears about what.** People follow an item by owning it or adding it to their favourites.
+  - *New upload*: the folder's owner (not for library roots) and the folder's followers.
+  - *New version* (upload, online edit, restore): the document's owner and followers.
+  - *Moved to the Recycle Bin*: the owner and followers, told before their favourite is cleared.
+  - *Shared*: every person the share reaches (department and group members are expanded).
+  - *ACL entry added, changed or removed*: the people it covers (users, department or group members; role-wide entries notify nobody individually) and the item's owner.
+  - *Approvals*: as in section 9, plus one overdue reminder per step whose due time has passed.
+- **Never leak, never echo.** The actor is never notified. Only active accounts receive anything. Followers who can no longer view the item are skipped, and a "removed your access" notification carries no link.
+- **Email** is per category (approvals, sharing, access changes: on by default; document activity: off). A job sends each person at most one digest per minute, after a one-minute grace period. Anything read in the app by then isn't emailed. Undeliverable mail is retried for a day.
+- **Live push** (Socket.IO) authenticates with the access token and the same live-session check as REST. Only the site's own origin may connect. The socket closes when the token expires unless it is renewed with `auth:refresh` for the same session. Revoking sessions, deactivating a user or resetting MFA closes their sockets at once (`session:revoked`). Document rooms (`doc:join`) need view access. Pushes are hints; the browser refetches over REST.
+- **Item activity** (`GET /activity`) shows a document's or folder's audit trail to anyone who can view it. Share, permission, external-link, download and editor-open entries only appear for people with `manage_permissions` on the item. IP addresses and user agents are never returned.
+- **Audit immutability.** `npm run db:grants -w @dmcs/api -- <runtime user> [host]` (run as the migration user after every migration) grants the runtime account `SELECT, INSERT, UPDATE, DELETE` table by table, but only `SELECT, INSERT` on `activity_logs` and nothing on the migration tables. The test connects as such an account and proves UPDATE, DELETE, TRUNCATE and DROP on `activity_logs` are refused.

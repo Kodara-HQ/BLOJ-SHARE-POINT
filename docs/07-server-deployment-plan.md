@@ -202,7 +202,7 @@ Health check: `GET http://10.10.0.11/healthcheck` → `true`. The API's `/api/v1
 ## 9. Deployment pipeline (manual, scripted)
 1. Build on a workstation/CI: `npm ci && npm run build && npm test`.
 2. Copy the release archive to `C:\dmcs\releases\<version>`.
-3. `deploy\release.ps1`: stop the API service → run `knex migrate:latest` (migration user) → switch the `C:\dmcs\current` junction → start the service → health check → roll back the junction on failure.
+3. `deploy\release.ps1`: stop the API service → run `knex migrate:latest` and `db grants dmcs_app` (migration user; per-table grants, `activity_logs` append-only) → switch the `C:\dmcs\current` junction → start the service → health check → roll back the junction on failure.
 4. Migrations are forward-only and must be backward-compatible with the previous release (expand/contract).
 
 ## 10. Pre-production checklist

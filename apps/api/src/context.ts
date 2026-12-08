@@ -7,6 +7,9 @@ import { TokenService } from './modules/auth/tokens.js';
 import { ClamdScanner, DisabledScanner, type VirusScanner } from './modules/library/scanner.js';
 import { StorageService } from './modules/library/storage.service.js';
 import { SettingsService } from './modules/settings/settings.service.js';
+import { ActivityNotifier } from './modules/notifications/activity.notifier.js';
+import { NotificationsService } from './modules/notifications/notifications.service.js';
+import { RealtimeHub } from './modules/realtime/realtime.hub.js';
 
 /** Shared services handed to every module. Built once at boot (or per test). */
 export interface AppContext {
@@ -20,6 +23,11 @@ export interface AppContext {
   mfaKey: Buffer;
   storage: StorageService;
   scanner: VirusScanner;
+  /** Socket.IO push; a no-op until the socket server attaches (docs/04 §4). */
+  realtime: RealtimeHub;
+  notifications: NotificationsService;
+  /** Notification rules for library and sharing activity. */
+  activity: ActivityNotifier;
 }
 
 export function createContext(
@@ -28,7 +36,8 @@ export function createContext(
   logger: Logger,
   overrides: Partial<AppContext> = {},
 ): AppContext {
-  return {
+  const realtime = overrides.realtime ?? new RealtimeHub();
+  const ctx: Omit<AppContext, 'activity'> & { activity?: ActivityNotifier } = {
     env,
     db,
     logger,
@@ -56,5 +65,9 @@ export function createContext(
       (env.CLAMAV_ENABLED
         ? new ClamdScanner(env.CLAMAV_HOST, env.CLAMAV_PORT, env.CLAMAV_TIMEOUT_MS)
         : new DisabledScanner()),
+    realtime,
+    notifications: overrides.notifications ?? new NotificationsService(db, realtime),
   };
+  ctx.activity = overrides.activity ?? new ActivityNotifier(ctx as AppContext);
+  return ctx as AppContext;
 }

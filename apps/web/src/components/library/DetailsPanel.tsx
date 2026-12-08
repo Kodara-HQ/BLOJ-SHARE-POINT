@@ -30,6 +30,15 @@ import { ErrorState } from '../ui/ErrorState';
 import { SelectField } from '../ui/SelectField';
 import { Skeleton } from '../ui/Skeleton';
 import { FileIcon } from './FileIcon';
+import { useActivity, type ActivityEntry } from '../../api/notifications';
+import { useDocumentLive } from '../../realtime/useDocumentLive';
+
+const TAB_LABEL = {
+  info: 'Info',
+  versions: 'Versions',
+  approvals: 'Approvals',
+  activity: 'Activity',
+} as const;
 
 const SOURCE_LABEL: Record<Version['source'], string> = {
   upload: 'Uploaded',
@@ -352,10 +361,88 @@ function ApprovalsTab({ doc }: { doc: DocumentItem }) {
   );
 }
 
+/** Plain-language line for one audit entry. */
+function describeActivity(e: ActivityEntry): string {
+  const d = e.details ?? {};
+  const v = typeof d.versionNumber === 'number' ? ` (v${d.versionNumber})` : '';
+  const who = (x: unknown) =>
+    x && typeof x === 'object' && 'name' in x ? String((x as { name: unknown }).name) : 'someone';
+  switch (e.action) {
+    case 'document.uploaded':
+      return 'uploaded the document';
+    case 'document.created':
+      return 'created the document';
+    case 'document.version_uploaded':
+      return `uploaded a new version${v}`;
+    case 'document.edited_online':
+      return `saved changes in the editor${v}`;
+    case 'document.version_restored':
+      return `restored an earlier version${v}`;
+    case 'document.renamed':
+      return 'renamed it';
+    case 'document.updated':
+      return 'updated its details';
+    case 'document.moved':
+      return 'moved it';
+    case 'document.copied':
+      return 'made a copy';
+    case 'document.deleted':
+      return 'moved it to the Recycle Bin';
+    case 'document.restored':
+      return 'restored it from the Recycle Bin';
+    case 'document.downloaded':
+      return `downloaded it${v}`;
+    case 'document.editor_opened':
+      return 'opened it in the editor';
+    case 'share.created':
+      return `shared it with ${who(d.recipient)}`;
+    case 'share.changed':
+      return 'changed a share';
+    case 'share.revoked':
+      return 'stopped a share';
+    case 'permission.granted':
+      return `gave ${who(d.principal)} access`;
+    case 'permission.changed':
+      return 'changed someone’s access';
+    case 'permission.revoked':
+      return 'removed someone’s access';
+    case 'external_link.created':
+      return 'created an external link';
+    case 'external_link.revoked':
+      return 'revoked an external link';
+    case 'external_link.viewed':
+    case 'external_link.downloaded':
+      return 'was opened through an external link';
+    default:
+      return e.action.replace(/^[a-z]+./, '').replace(/_/g, ' ');
+  }
+}
+
+function ActivityTab({ doc }: { doc: DocumentItem }) {
+  const activity = useActivity('document', doc.uuid);
+  if (activity.isPending) return <Skeleton className="h-24 w-full" />;
+  if (activity.isError) return <ErrorState error={activity.error} onRetry={() => void activity.refetch()} />;
+  if (!activity.data.length) return <p className="text-sm text-slate-500">No activity recorded yet.</p>;
+  return (
+    <ol className="space-y-3">
+      {activity.data.map((e) => (
+        <li key={e.id} className="text-sm">
+          <span className="font-medium text-slate-900">{e.actor?.displayName ?? 'System'}</span>{' '}
+          <span className="text-slate-700">{describeActivity(e)}</span>
+          <span className="block text-xs text-slate-500">
+            <time dateTime={e.createdAt}>{formatDateTime(e.createdAt)}</time>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /** Right-hand drawer with a document's details and version history (docs/06 "Details pane"). */
 export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => void }) {
   const doc = useDocument(uuid);
-  const [tab, setTab] = useState<'info' | 'versions' | 'approvals'>('info');
+  const [tab, setTab] = useState<'info' | 'versions' | 'approvals' | 'activity'>('info');
+  useDocumentLive(doc.data ? uuid : null);
   const panel = useRef<HTMLElement>(null);
   const titleId = useId();
 
@@ -407,7 +494,7 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
           aria-label="Document details"
           className="flex gap-1 border-b border-slate-200 px-4"
         >
-          {(['info', 'versions', 'approvals'] as const).map((t) => (
+          {(['info', 'versions', 'approvals', 'activity'] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -422,7 +509,7 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
               onClick={() => setTab(t)}
             >
               {t === 'versions' && <History className="size-4" aria-hidden />}
-              {t === 'info' ? 'Info' : t === 'versions' ? 'Versions' : 'Approvals'}
+              {TAB_LABEL[t]}
             </button>
           ))}
         </div>
@@ -435,8 +522,10 @@ export function DetailsPanel({ uuid, onClose }: { uuid: string; onClose: () => v
             <InfoTab key={doc.data.uuid + doc.data.currentVersion} doc={doc.data} />
           ) : tab === 'versions' ? (
             <VersionsTab doc={doc.data} />
-          ) : (
+          ) : tab === 'approvals' ? (
             <ApprovalsTab doc={doc.data} />
+          ) : (
+            <ActivityTab doc={doc.data} />
           )}
         </div>
       </aside>

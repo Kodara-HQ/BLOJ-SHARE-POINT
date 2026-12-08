@@ -3,7 +3,8 @@ import type { AppContext } from '../../context.js';
 import { AppError } from '../../lib/errors.js';
 import type { RequestMeta } from '../audit/audit.service.js';
 import type { UserRow } from '../users/users.repo.js';
-import { TokenError, type Restriction } from './tokens.js';
+import type { Knex } from 'knex';
+import { TokenError, type AccessClaims, type Restriction } from './tokens.js';
 
 export interface AuthState {
   user: UserRow;
@@ -28,6 +29,19 @@ export function authOf(req: Request): AuthState {
   return req.auth;
 }
 
+/** The user behind a verified access token, if its session is still live (any status). */
+export function sessionUser(
+  db: Knex,
+  claims: Pick<AccessClaims, 'sub' | 'sid'>,
+): Promise<UserRow | undefined> {
+  return db<UserRow>('users as u')
+    .join('sessions as s', 's.user_id', 'u.id')
+    .where({ 'u.uuid': claims.sub, 's.family_id': claims.sid })
+    .whereNull('s.revoked_at')
+    .where('s.expires_at', '>', new Date())
+    .first('u.*');
+}
+
 /**
  * Verifies the Bearer access token AND that its session is still live and the user active.
  * The DB check makes logout, "sign out everywhere" and deactivation take effect immediately.
@@ -48,13 +62,7 @@ export function authenticate(ctx: AppContext, opts: { allowRestricted?: boolean 
       throw new AppError(401, 'UNAUTHENTICATED', 'Authentication required');
     }
 
-    const user = await ctx
-      .db<UserRow>('users as u')
-      .join('sessions as s', 's.user_id', 'u.id')
-      .where({ 'u.uuid': claims.sub, 's.family_id': claims.sid })
-      .whereNull('s.revoked_at')
-      .where('s.expires_at', '>', new Date())
-      .first('u.*');
+    const user = await sessionUser(ctx.db, claims);
     if (!user) throw new AppError(401, 'SESSION_REVOKED', 'Your session has ended. Please sign in again.');
     if (user.status !== 'active') throw new AppError(401, 'ACCOUNT_DISABLED', 'This account is not active');
 

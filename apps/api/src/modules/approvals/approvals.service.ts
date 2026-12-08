@@ -4,7 +4,7 @@ import type { AppContext } from '../../context.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../lib/errors.js';
 import { LibraryBase, locked, type Actor } from '../library/library.base.js';
 import { findDocument, type DocumentDto, type DocumentRow } from '../library/library.repo.js';
-import { NotificationsService } from '../notifications/notifications.service.js';
+import type { NotificationsService } from '../notifications/notifications.service.js';
 import { adminScope, type Principal } from '../rbac/principal.js';
 import {
   describeApprovers,
@@ -141,7 +141,7 @@ export class ApprovalsService extends LibraryBase {
   constructor(ctx: AppContext) {
     super(ctx);
     this.workflows = new WorkflowsService(ctx);
-    this.notifications = new NotificationsService(ctx.db);
+    this.notifications = ctx.notifications;
   }
 
   // -------------------------------------------------------------------------

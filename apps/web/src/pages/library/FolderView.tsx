@@ -14,7 +14,8 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useRef, useState, type ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { DetailsPanel } from '../../components/library/DetailsPanel';
 import { ApiError } from '../../api/client';
 import {
   can,
@@ -108,6 +109,9 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
   const fileInput = useRef<HTMLInputElement>(null);
   const actions = useItemActions();
   const favourite = useLibraryMutation((on: boolean) => libraryApi.favourite({ kind: 'folder', uuid }, on));
+  // ?open=<document uuid>: deep links (notifications, emails) open that document's details.
+  const [params, setParams] = useSearchParams();
+  const openDoc = params.get('open');
 
   if (folder.isError) {
     if (folder.error instanceof ApiError && [403, 404].includes(folder.error.status)) return <NoAccess />;
@@ -275,6 +279,20 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
       {newFolder && <NewFolderDialog parentUuid={uuid} onClose={() => setNewFolder(false)} />}
       {newFile && <NewDocumentDialog folderUuid={uuid} type="docx" onClose={() => setNewFile(false)} />}
       {actions.element}
+      {openDoc && (
+        <DetailsPanel
+          uuid={openDoc}
+          onClose={() =>
+            setParams(
+              (prev) => {
+                prev.delete('open');
+                return prev;
+              },
+              { replace: true },
+            )
+          }
+        />
+      )}
     </section>
   );
 }

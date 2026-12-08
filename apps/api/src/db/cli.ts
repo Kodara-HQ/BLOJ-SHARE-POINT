@@ -4,18 +4,20 @@ import { loadDotEnv } from '../config/loadDotEnv.js';
 import { randomToken } from '../lib/crypto.js';
 import { createLogger } from '../lib/logger.js';
 import { hashPassword } from '../modules/auth/passwords.js';
-import { createDb } from './knex.js';
+import { applyAppGrants } from './grants.js';
+import { createDb, parseMysqlUrl } from './knex.js';
 import { migrationConfig } from './migrator.js';
 import { seedReferenceData } from './seeds/referenceData.js';
 
-const commands = ['latest', 'rollback', 'rollback-all', 'status', 'seed', 'create-admin'] as const;
+const commands = ['latest', 'rollback', 'rollback-all', 'status', 'seed', 'create-admin', 'grants'] as const;
 type Command = (typeof commands)[number];
 
 async function main(): Promise<void> {
   const command = process.argv[2] as Command | undefined;
   if (!command || !commands.includes(command)) {
     throw new Error(`Usage: db <${commands.join('|')}>
-       db create-admin <email> <first name> <last name>`);
+       db create-admin <email> <first name> <last name>
+       db grants <runtime user> [host]`);
   }
   loadDotEnv();
   const env = loadEnv();
@@ -100,6 +102,15 @@ async function main(): Promise<void> {
             '',
           ].join('\n'),
         );
+        break;
+      }
+      case 'grants': {
+        // Run as the migration user after each migration (docs/02 §6, docs/07).
+        const [user, host = 'localhost'] = process.argv.slice(3);
+        if (!user) throw new Error('Usage: db grants <runtime user> [host]');
+        const { database } = parseMysqlUrl(env.MIGRATION_DATABASE_URL ?? env.DATABASE_URL);
+        const n = await applyAppGrants(db, database, user, host);
+        logger.info({ user, host, tables: n }, 'Runtime grants applied (activity_logs: SELECT, INSERT only)');
         break;
       }
       case 'seed': {

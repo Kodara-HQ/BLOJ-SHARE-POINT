@@ -13,6 +13,11 @@ import { orgRouter } from './modules/org/org.routes.js';
 import { libraryRouter } from './modules/library/library.routes.js';
 import { sharingRouter } from './modules/sharing/sharing.routes.js';
 import { approvalsRouter } from './modules/approvals/approvals.routes.js';
+import { remindOverdueApprovals } from './modules/approvals/reminders.job.js';
+import { startJobs } from './modules/jobs/scheduler.js';
+import { sendNotificationEmails } from './modules/notifications/email.job.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { createSocketServer } from './modules/realtime/socket.server.js';
 import {
   createInternalApp,
   createOnlyofficeService,
@@ -51,6 +56,7 @@ async function main(): Promise<void> {
       sharingRouter(ctx),
       onlyofficeRouter(ctx, onlyoffice),
       approvalsRouter(ctx),
+      notificationsRouter(ctx),
     ],
     readinessChecks: {
       database: async () => {
@@ -64,6 +70,15 @@ async function main(): Promise<void> {
   const server = app.listen(env.PORT, env.HOST, () => {
     logger.info({ host: env.HOST, port: env.PORT, version: APP_VERSION }, 'DMCS API listening');
   });
+  // Live notifications and document updates (docs/04 §4).
+  const io = createSocketServer(server, ctx);
+  const stopJobs = startJobs(
+    [
+      { name: 'notification-emails', everyMs: 60_000, run: () => sendNotificationEmails(ctx) },
+      { name: 'approval-reminders', everyMs: 5 * 60_000, run: () => remindOverdueApprovals(ctx) },
+    ],
+    logger,
+  );
 
   // The Document Server's private entrance (file download + save callback). Never proxied.
   const internal = env.ONLYOFFICE_ENABLED
@@ -80,6 +95,8 @@ async function main(): Promise<void> {
     const force = setTimeout(() => process.exit(1), 10_000);
     force.unref();
     internal?.close();
+    stopJobs();
+    void io.close();
     server.close(() => {
       db.destroy().finally(() => process.exit(0));
     });

@@ -1,7 +1,8 @@
-import { Bell, CircleHelp, Menu, Search } from 'lucide-react';
+import { CircleHelp, Menu, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { AccountMenu } from './AccountMenu';
+import { NotificationBell } from './NotificationBell';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -86,13 +87,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         >
           <CircleHelp className="size-5" aria-hidden />
         </button>
-        <button
-          type="button"
-          className="rounded-[var(--radius-control)] p-2 text-slate-600 hover:bg-slate-100"
-          aria-label="Notifications"
-        >
-          <Bell className="size-5" aria-hidden />
-        </button>
+        <NotificationBell />
         <AccountMenu />
       </div>
     </header>

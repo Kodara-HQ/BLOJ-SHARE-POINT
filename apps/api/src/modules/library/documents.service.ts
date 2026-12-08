@@ -235,6 +235,7 @@ export class DocumentsService extends LibraryBase {
       autoRename: mode === 'rename',
     });
     await this.audit(actor, 'document.uploaded', row, { sizeBytes: file.sizeBytes, sha256: file.sha256 });
+    await this.ctx.activity.documentAdded(actor.principal.userId, row);
     return { name: file.name, status: 'uploaded', document: await this.dto(actor.principal, row.id) };
   }
 
@@ -400,6 +401,8 @@ export class DocumentsService extends LibraryBase {
           ...(opts.restoredFromVersionId ? { restoredFromVersionId: opts.restoredFromVersionId } : {}),
         },
       );
+      this.ctx.realtime.toDocument(doc.uuid, 'document:updated', { uuid: doc.uuid, versionNumber });
+      await this.ctx.activity.documentUpdated(actor.principal.userId, doc, versionNumber, opts.source);
       return versionNumber;
     } catch (err) {
       if (committed) await this.ctx.storage.deleteBlob(committed);
@@ -609,6 +612,13 @@ export class DocumentsService extends LibraryBase {
         deleted_by: actor.principal.userId,
         purge_after: new Date(now.getTime() + days * 86_400_000),
       });
+    // Followers are told before their favourite is cleared.
+    await this.ctx.activity.itemDeleted(
+      actor.principal.userId,
+      { kind: 'document', ...row },
+      row.owner_id,
+      row.folder_id,
+    );
     await this.db('favourites').where({ document_id: row.id }).delete();
     await this.audit(actor, 'document.deleted', row);
   }

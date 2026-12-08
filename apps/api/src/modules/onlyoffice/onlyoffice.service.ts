@@ -267,6 +267,7 @@ export class OnlyofficeService extends LibraryBase {
       autoRename: true,
     });
     await this.documents.audit(actor, 'document.created', row, { type: input.type });
+    await this.ctx.activity.documentAdded(actor.principal.userId, row);
     return this.documents.dto(actor.principal, row.id);
   }
 

@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { FileStack, X } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useApprovalCount } from '../../api/approvals';
+import { useUnreadCount } from '../../api/notifications';
 import { useMe } from '../../auth/context';
 import { canSeeAdministration } from '../../auth/permissions';
 import { NAV_ITEMS, type NavItem } from './navigation';
@@ -20,6 +21,19 @@ function ApprovalBadge() {
       aria-label={`${count} waiting for your review`}
     >
       {count}
+    </span>
+  );
+}
+
+function UnreadBadge() {
+  const count = useUnreadCount().data ?? 0;
+  if (!count) return null;
+  return (
+    <span
+      className="ml-auto rounded-full bg-slate-200 px-1.5 text-xs font-semibold text-slate-700"
+      aria-label={`${count} unread`}
+    >
+      {count > 99 ? '99+' : count}
     </span>
   );
 }
@@ -44,6 +58,7 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate: () => void 
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="truncate">{item.label}</span>
         {item.to === '/approvals' && <ApprovalBadge />}
+        {item.to === '/notifications' && <UnreadBadge />}
       </NavLink>
     </li>
   );

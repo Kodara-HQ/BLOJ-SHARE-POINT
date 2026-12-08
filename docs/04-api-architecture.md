@@ -154,7 +154,10 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/dashboard` | Totals (docs, folders, storage) scoped to what I can see, recent uploads/modified, shared with me, my dept, pending approvals count, recent activity, active collaborators |
-| GET | `/notifications?unread=true` · POST `/notifications/read` `{ids \| all}` | |
+| GET | `/notifications?unread=&category=&before=&limit=` | Newest first, 30 per page; `nextCursor` for the next page. Categories: approvals, sharing, permissions, documents |
+| GET | `/notifications/count` | `{unread}` |
+| POST | `/notifications/read` `{ids}` or `{all: true}` | Only the caller's own notifications |
+| GET/PUT | `/me/notification-preferences` | `{email: {approvals, sharing, permissions, documents}}` |
 | GET | `/activity?entityType=&entityUuid=` | Item activity (needs view) |
 
 ### 3.10 Admin — `/admin`
@@ -170,7 +173,7 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 
 ## 4. Real-time (Socket.IO)
 
-Handshake: `auth: { token: <access JWT> }`. It's verified on connect and the socket is disconnected when the token expires unless the client sends `auth:refresh`. Rooms are `user:<uuid>`, `doc:<uuid>` (joined only after a `view` check) and `dept:<id>`.
+Handshake: `auth: { token: <access JWT> }`, checked like REST (live session, active user); a foreign `Origin` is refused. It's verified on connect and the socket is disconnected when the token expires unless the client sends `auth:refresh`. Rooms are `user:<uuid>`, `doc:<uuid>` (joined only after a `view` check) and `dept:<id>`.
 
 | Event (server → client) | Payload | Room |
 |---|---|---|

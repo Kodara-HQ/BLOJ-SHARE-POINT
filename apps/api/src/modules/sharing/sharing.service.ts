@@ -23,6 +23,7 @@ import {
   type UserRef,
 } from '../library/library.repo.js';
 import type { PermissionResolver } from '../library/permissions.js';
+import type { PrincipalRef } from '../notifications/activity.notifier.js';
 import { ACL_FLAG_COLUMNS, isLockExempt, pathIds, type DocumentAction } from '../rbac/policy.js';
 import type { Principal } from '../rbac/principal.js';
 import { visibleDocumentsQuery, visibleFoldersQuery } from '../rbac/visibility.js';
@@ -51,6 +52,7 @@ interface Item {
   isRoot: boolean;
   inherit: boolean;
   perms: Set<DocumentAction>;
+  ownerId: number;
 }
 
 interface ChainFolder {
@@ -176,6 +178,15 @@ const PRINCIPAL_COLUMN = {
   group: 'principal_group_id',
   role: 'principal_role_id',
 } as const;
+/** Who an ACL row is for. */
+function principalOf(row: AclRow): PrincipalRef | null {
+  for (const type of ['user', 'department', 'group', 'role'] as const) {
+    const id = row[PRINCIPAL_COLUMN[type]];
+    if (id !== null) return { type, id: Number(id) };
+  }
+  return null;
+}
+
 const SHARE_TARGET_COLUMN = {
   user: 'target_user_id',
   department: 'target_department_id',
@@ -221,6 +232,7 @@ export class SharingService extends LibraryBase {
         isRoot: row.parent_id === null,
         inherit: Boolean(row.inherit_permissions),
         perms,
+        ownerId: row.owner_id,
       };
     }
     const { row, perms } = await this.documentFor(resolver, uuid, action);
@@ -235,6 +247,7 @@ export class SharingService extends LibraryBase {
       isRoot: false,
       inherit: true,
       perms,
+      ownerId: row.owner_id,
     };
   }
 
@@ -398,6 +411,7 @@ export class SharingService extends LibraryBase {
       principal: principal.dto,
       permissions: [...perms],
     });
+    await this.ctx.activity.permissionChanged(actor.principal.userId, item, principal, 'granted');
     return this.permissionsOf(item);
   }
 
@@ -432,6 +446,8 @@ export class SharingService extends LibraryBase {
       from: [...before],
       to: [...perms],
     });
+    const who = principalOf(row);
+    if (who) await this.ctx.activity.permissionChanged(actor.principal.userId, item, who, 'changed');
     return this.permissionsOf(item);
   }
 
@@ -440,6 +456,8 @@ export class SharingService extends LibraryBase {
     const row = await this.ownEntry(item, id);
     await this.db('document_permissions').where({ id }).delete();
     await this.audit(actor, 'permission.revoked', item, { entryId: id, permissions: flagsOf(row) });
+    const who = principalOf(row);
+    if (who) await this.ctx.activity.permissionChanged(actor.principal.userId, item, who, 'revoked');
     return this.permissionsOf(item);
   }
 
@@ -639,6 +657,10 @@ export class SharingService extends LibraryBase {
         expiresAt: iso(input.expiresAt ?? null),
       });
     }
+    await this.ctx.activity.shared(p.userId, item, recipients, {
+      canEdit: input.canEdit,
+      message: input.message,
+    });
     return this.sharesOf(p, item);
   }
 

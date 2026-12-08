@@ -6,6 +6,7 @@ import { FormError } from '../../components/auth/PasswordErrors';
 import { Alert } from '../../components/ui/Alert';
 import { Button } from '../../components/ui/Button';
 import { Field } from '../../components/ui/Field';
+import { NotificationPreferences } from '../../components/notifications/NotificationPreferences';
 
 export function ProfilePage() {
   const me = useMe();
@@ -107,6 +108,7 @@ export function ProfilePage() {
           </Button>
         </form>
       </section>
+      <NotificationPreferences />
     </div>
   );
 }

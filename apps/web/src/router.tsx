@@ -31,6 +31,8 @@ import { SharedByMePage, SharedWithMePage } from './pages/library/SharingPages';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { PublicLinkPage } from './pages/public/PublicLinkPage';
 import { SectionPage } from './pages/SectionPage';
+import { NotificationsPage } from './pages/notifications/NotificationsPage';
+import { DocumentLinkPage } from './pages/library/DocumentLinkPage';
 
 const tab = (path: string, page: React.ReactNode) => <RequireAdminTab tab={path}>{page}</RequireAdminTab>;
 
@@ -75,6 +77,8 @@ export const routes: RouteObject[] = [
           { path: 'shared-by-me', element: <SharedByMePage /> },
           { path: 'approvals', element: <ApprovalsPage /> },
           { path: 'approvals/:uuid', element: <ApprovalDetailPage /> },
+          { path: 'notifications', element: <NotificationsPage /> },
+          { path: 'documents/:uuid', element: <DocumentLinkPage /> },
           { path: 'account/profile', element: <ProfilePage /> },
           { path: 'account/security', element: <SecurityPage /> },
           {
@@ -93,7 +97,7 @@ export const routes: RouteObject[] = [
             ],
           },
           // Sections whose phase hasn't been built yet show a placeholder.
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 7).map((item) => ({
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 8).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

@@ -353,6 +353,12 @@ export class FoldersService extends LibraryBase {
     await this.db('folders')
       .where({ id: row.id })
       .update({ deleted_at: new Date(), deleted_by: actor.principal.userId });
+    await this.ctx.activity.itemDeleted(
+      actor.principal.userId,
+      { kind: 'folder', ...row },
+      row.owner_id,
+      row.parent_id!,
+    );
     await this.db('favourites').where({ folder_id: row.id }).delete();
     await this.audit(actor, 'folder.deleted', row);
   }
