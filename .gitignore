@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+wg*.conf
+!*.conf.example
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
