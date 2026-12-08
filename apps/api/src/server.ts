@@ -12,6 +12,11 @@ import { usersAdminRouter } from './modules/users/users.admin.routes.js';
 import { orgRouter } from './modules/org/org.routes.js';
 import { libraryRouter } from './modules/library/library.routes.js';
 import { sharingRouter } from './modules/sharing/sharing.routes.js';
+import {
+  createInternalApp,
+  createOnlyofficeService,
+  onlyofficeRouter,
+} from './modules/onlyoffice/onlyoffice.routes.js';
 import { APP_VERSION } from './version.js';
 
 async function main(): Promise<void> {
@@ -29,6 +34,9 @@ async function main(): Promise<void> {
     DEFAULT_DEPARTMENTS.map((d) => d.code),
   );
 
+  if (!env.ONLYOFFICE_ENABLED) logger.info('ONLYOFFICE_ENABLED=false: online editing is turned off');
+  const onlyoffice = createOnlyofficeService(ctx);
+
   const app = createApp({
     env,
     logger,
@@ -40,6 +48,7 @@ async function main(): Promise<void> {
       orgRouter(ctx),
       libraryRouter(ctx),
       sharingRouter(ctx),
+      onlyofficeRouter(ctx, onlyoffice),
     ],
     readinessChecks: {
       database: async () => {
@@ -54,6 +63,13 @@ async function main(): Promise<void> {
     logger.info({ host: env.HOST, port: env.PORT, version: APP_VERSION }, 'DMCS API listening');
   });
 
+  // The Document Server's private entrance (file download + save callback). Never proxied.
+  const internal = env.ONLYOFFICE_ENABLED
+    ? createInternalApp(ctx, onlyoffice).listen(env.INTERNAL_PORT, env.INTERNAL_HOST, () => {
+        logger.info({ host: env.INTERNAL_HOST, port: env.INTERNAL_PORT }, 'ONLYOFFICE internal listener up');
+      })
+    : null;
+
   let shuttingDown = false;
   const shutdown = (signal: string) => {
     if (shuttingDown) return;
@@ -61,6 +77,7 @@ async function main(): Promise<void> {
     logger.info({ signal }, 'Shutting down');
     const force = setTimeout(() => process.exit(1), 10_000);
     force.unref();
+    internal?.close();
     server.close(() => {
       db.destroy().finally(() => process.exit(0));
     });

@@ -15,6 +15,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { EditorPage } from './pages/editor/EditorPage';
 import {
   DepartmentLibrariesPage,
   FavouritesPage,
@@ -54,6 +55,8 @@ export const routes: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
+      // The editor takes the whole window (no sidebar or header).
+      { path: 'documents/:uuid/edit', element: <EditorPage /> },
       {
         element: <AppShell />,
         children: [
@@ -85,7 +88,7 @@ export const routes: RouteObject[] = [
             ],
           },
           // Sections whose phase hasn't been built yet show a placeholder.
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 5).map((item) => ({
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 6).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

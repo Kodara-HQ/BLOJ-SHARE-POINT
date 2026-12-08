@@ -4,6 +4,8 @@ import {
   Copy,
   Download,
   Eye,
+  FilePen,
+  FilePlus2,
   FolderInput,
   FolderOpen,
   Info,
@@ -15,9 +17,17 @@ import {
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { errorMessage } from '../../api/client';
+import {
+  BLANK_TYPES,
+  canEditOnline,
+  editorApi,
+  opensInEditor,
+  useEditorEnabled,
+  type BlankType,
+} from '../../api/editor';
 import {
   can,
   downloadDocument,
@@ -42,6 +52,7 @@ import { DetailsPanel } from './DetailsPanel';
 
 export type ItemAction =
   | 'open'
+  | 'edit'
   | 'preview'
   | 'download'
   | 'share'
@@ -60,9 +71,16 @@ interface MenuEntry {
   danger?: boolean;
 }
 
-export function availableActions(item: LibraryItem): MenuEntry[] {
+export function availableActions(item: LibraryItem, opts: { editor?: boolean } = {}): MenuEntry[] {
   const entries: MenuEntry[] = [];
   if (item.kind === 'folder') entries.push({ action: 'open', label: 'Open', icon: FolderOpen });
+  if (opts.editor && opensInEditor(item)) {
+    entries.push({
+      action: 'edit',
+      label: canEditOnline(item) ? 'Edit in browser' : 'Open in browser',
+      icon: FilePen,
+    });
+  }
   if (item.kind === 'document' && PREVIEWABLE.includes(item.fileKind)) {
     entries.push({ action: 'preview', label: 'Preview', icon: Eye });
   }
@@ -103,7 +121,32 @@ export function ItemMenu({
   onOpenChange: (open: boolean) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const entries = availableActions(item);
+  const entries = availableActions(item, { editor: useEditorEnabled() });
+  // Fixed positioning: list containers scroll horizontally, which would clip an absolute menu.
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<CSSProperties>({ position: 'fixed', visibility: 'hidden' });
+  useLayoutEffect(() => {
+    if (!open) return;
+    const rect = ref.current?.getBoundingClientRect();
+    if (!rect) return;
+    const height = menuRef.current?.offsetHeight ?? 0;
+    const margin = 8;
+    const fitsBelow = rect.bottom + 4 + height <= window.innerHeight - margin;
+    const fitsAbove = rect.top - 4 - height >= margin;
+    const top =
+      fitsBelow || !fitsAbove
+        ? Math.max(margin, Math.min(rect.bottom + 4, window.innerHeight - margin - height))
+        : rect.top - 4 - height;
+    setPlacement({ position: 'fixed', right: window.innerWidth - rect.right, top });
+    // Close when the page scrolls (the menu would drift), but not when the menu itself scrolls.
+    const close = (e: Event) => !menuRef.current?.contains(e.target as Node) && onOpenChange(false);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [open, onOpenChange]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,7 +187,9 @@ export function ItemMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-1 w-56 rounded-[var(--radius-control)] border border-slate-200 bg-white py-1 shadow-lg"
+          ref={menuRef}
+          style={placement}
+          className="z-30 max-h-[70vh] w-56 overflow-y-auto rounded-[var(--radius-control)] border border-slate-200 bg-white py-1 shadow-lg"
         >
           {entries.map((e) => (
             <button
@@ -176,6 +221,82 @@ export function ItemMenu({
 // ---------------------------------------------------------------------------
 // Dialogs
 // ---------------------------------------------------------------------------
+
+/** "New document / spreadsheet / presentation": creates a blank file and opens it in the editor. */
+export function NewDocumentDialog({
+  folderUuid,
+  type: initialType,
+  onClose,
+}: {
+  folderUuid: string;
+  type: BlankType;
+  onClose: () => void;
+}) {
+  const navigate = useNavigate();
+  const [type, setType] = useState<BlankType>(initialType);
+  const label = BLANK_TYPES.find((t) => t.type === type)!.label;
+  const [name, setName] = useState('');
+  const create = useLibraryMutation((input: { name: string; type: BlankType }) =>
+    editorApi.createBlank(folderUuid, input.name, input.type),
+  );
+  const onSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    create.mutate(
+      { name: name.trim() || `New ${label.toLowerCase()}`, type },
+      { onSuccess: (doc) => navigate(`/documents/${doc.uuid}/edit`) },
+    );
+  };
+  return (
+    <Dialog title="New file" onClose={onClose}>
+      <form onSubmit={onSubmit} className="space-y-4" noValidate>
+        <FormError error={create.error} />
+        <fieldset>
+          <legend className="mb-1.5 text-sm font-medium text-slate-700">Type</legend>
+          <div className="grid grid-cols-3 gap-2">
+            {BLANK_TYPES.map((t) => (
+              <label
+                key={t.type}
+                className={clsx(
+                  'flex cursor-pointer flex-col items-center gap-1 rounded-[var(--radius-control)] border p-3 text-sm',
+                  type === t.type
+                    ? 'border-brand-600 bg-brand-50 text-brand-800'
+                    : 'border-slate-200 hover:bg-slate-50',
+                )}
+              >
+                <input
+                  type="radio"
+                  name="blank-type"
+                  className="sr-only"
+                  checked={type === t.type}
+                  onChange={() => setType(t.type)}
+                />
+                <FilePlus2 className="size-5" aria-hidden />
+                {t.label}
+                <span className="text-xs text-slate-500">.{t.type}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Field
+          label="Name"
+          placeholder={`New ${label.toLowerCase()}`}
+          value={name}
+          maxLength={200}
+          autoFocus
+          onChange={(e) => setName(e.target.value)}
+        />
+        <div className="flex justify-end gap-2">
+          <Button variant="secondary" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={create.isPending}>
+            {create.isPending ? 'Creating…' : 'Create and open'}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
 function RenameDialog({ item, onClose }: { item: LibraryItem; onClose: () => void }) {
   const [name, setName] = useState(item.name);
@@ -487,6 +608,7 @@ export function PreviewDialog({ item, onClose }: { item: DocumentItem; onClose: 
 /** Handles a chosen action: navigation and downloads run immediately, others open a dialog. */
 export function useItemActions() {
   const navigate = useNavigate();
+  const editor = useEditorEnabled();
   const [dialog, setDialog] = useState<{ action: ItemAction; item: LibraryItem } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const favourite = useLibraryMutation((item: LibraryItem) => libraryApi.favourite(item, !item.isFavourite));
@@ -496,8 +618,12 @@ export function useItemActions() {
     switch (action) {
       case 'open':
         if (item.kind === 'folder') navigate(`/folders/${item.uuid}`);
+        else if (editor && opensInEditor(item)) navigate(`/documents/${item.uuid}/edit`);
         else if (PREVIEWABLE.includes(item.fileKind)) setDialog({ action: 'preview', item });
         else setDialog({ action: 'details', item });
+        return;
+      case 'edit':
+        navigate(`/documents/${item.uuid}/edit`);
         return;
       case 'download':
         downloadDocument(item.uuid).catch((err: unknown) => setError(errorMessage(err)));

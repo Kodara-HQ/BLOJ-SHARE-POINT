@@ -181,6 +181,20 @@ sequenceDiagram
 6. **Read-only mode**: `editorConfig.mode = "view"` and `permissions.edit = false` when the user lacks `edit` or the document is locked (approved/under approval with lock policy).
 7. **Download/print/copy** flags in the editor config mirror the user's `download` permission.
 
+### Implementation decisions (Phase 6)
+
+Settled in `apps/api/src/modules/onlyoffice/` and pinned by `test/integration/onlyoffice.test.ts`, which runs against a simulated Document Server (`apps/api/dev/mockDocumentServer.ts`):
+
+- **Key lifetime.** The key is created when someone first opens the current version and is stored in `documents.edit_key`. Any new version clears it (save, upload, restore), except a force-save, which keeps the session going. ONLYOFFICE user ids are our user UUIDs, never internal ids.
+- **Trust.** The editor config, the file download (`AuthorizationJwt` header, payload must name that exact version URL) and every callback (signed body `token`, or the header's `payload`) are verified with `ONLYOFFICE_JWT_SECRET`. Only the signed copy of a callback is used. Invalid tokens get 401 `{"error":1}` and change nothing.
+- **Saving.** Status 2 and 6 download the file from `ONLYOFFICE_INTERNAL_URL` only (no redirects, 120 s timeout), then run the same checks as an upload: size limit, non-empty, magic bytes match the document's extension, malware scan, and the Content-Length must match. Anything failing answers `{"error":1}` so the Document Server keeps the changes and retries; nothing is left in `Temporary/`. Storage quotas aren't applied to saves, so edits are never lost to a full quota.
+- **Attribution.** `modified_by` is `users[0]` (the last editor); everyone in `users` and `history.changes` goes into `document_version_contributors`. The audit action is `document.edited_online`.
+- **Idempotency.** `onlyoffice_callbacks` is unique on (key, status, sha256(status|url|changesurl)). A repeat of a handled callback answers 0 without a new version; a failed one may be retried; one still processing answers 1 (retry later) until it is 10 minutes old.
+- **Stale sessions.** If someone uploads or restores a version while others are editing, the editors' later save is still kept, as the next version (logged as a stale session). Edit rights are checked when the editor opens; a save from a session that started with edit rights is accepted. Phase 7 should end open sessions (Command Service `drop`) when a document is locked for approval.
+- **Presence.** Status 1 upserts `document_collaborators` for the session key; users missing from `users` are marked disconnected; status 4 and status 2 clear the session. `GET /collaborators` lists the current session's editors seen in the last 12 hours; the editor page polls it every 10 s (Socket.IO broadcast comes with Phase 8 notifications).
+- **Formats.** docx, xlsx, pptx, odt, ods and odp open for editing. doc, xls, ppt, rtf, csv and txt open read-only in the editor; PDFs keep the built-in preview. Images aren't sent to the editor (415).
+- **Development.** `npm run dev:docserver -w @dmcs/api` starts the simulated Document Server on :8085, and Vite proxies `/office/`. It implements the parts of the protocol above with a plain-text editor for .docx. **The real co-editing gate (two browsers, DOCX/XLSX/PPTX) still has to run against ONLYOFFICE Docs on the server.**
+
 ---
 
 ## 5. Security architecture (summary)

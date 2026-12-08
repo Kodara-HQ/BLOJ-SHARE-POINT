@@ -9,6 +9,7 @@ import {
   Share2,
   ShieldAlert,
   Star,
+  FilePlus2,
   Upload,
   UploadCloud,
 } from 'lucide-react';
@@ -25,7 +26,8 @@ import {
   type SortKey,
 } from '../../api/library';
 import { ItemCollection, type ViewMode } from '../../components/library/ItemCollection';
-import { NewFolderDialog, useItemActions } from '../../components/library/ItemActions';
+import { useEditorEnabled } from '../../api/editor';
+import { NewDocumentDialog, NewFolderDialog, useItemActions } from '../../components/library/ItemActions';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -100,6 +102,8 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
   const children = useChildren(uuid, sort.key, sort.order);
   const [view, setView] = useViewMode();
   const [newFolder, setNewFolder] = useState(false);
+  const [newFile, setNewFile] = useState(false);
+  const editor = useEditorEnabled();
   const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const actions = useItemActions();
@@ -190,6 +194,11 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
         )}
         {canUpload && (
           <>
+            {editor && (
+              <Button variant="secondary" onClick={() => setNewFile(true)}>
+                <FilePlus2 className="size-4" aria-hidden /> New file
+              </Button>
+            )}
             <Button variant="secondary" onClick={() => setNewFolder(true)}>
               <FolderPlus className="size-4" aria-hidden /> New folder
             </Button>
@@ -264,6 +273,7 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
         </div>
       )}
       {newFolder && <NewFolderDialog parentUuid={uuid} onClose={() => setNewFolder(false)} />}
+      {newFile && <NewDocumentDialog folderUuid={uuid} type="docx" onClose={() => setNewFile(false)} />}
       {actions.element}
     </section>
   );

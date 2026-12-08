@@ -59,6 +59,8 @@ export async function resetData(db: Knex): Promise<void> {
       .delete();
     await trx('departments').update({ is_active: 1, storage_quota_bytes: null });
     await trx('role_permissions').delete();
+    // Settings changed by one test (upload limit, external sharing…) must not leak into the next.
+    await trx('system_settings').delete();
     await trx.raw('SET FOREIGN_KEY_CHECKS = 1');
   });
   await seedReferenceData(db);

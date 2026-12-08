@@ -6,15 +6,16 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 
 ## Status
 
-| Phase                     | State                                                                                                                           |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 0 — Design                | ✅ Done                                                                                                                         |
-| 1 — Foundation            | ✅ Done (CI green on MySQL 8.4)                                                                                                 |
-| 2 — Authentication        | ✅ Built and tested: sign-in, MFA (TOTP + recovery codes), sessions, password reset, account security pages                     |
-| 3 — Org & RBAC            | ✅ Built and tested: users, departments, groups, role matrix, policy engine (462-cell RBAC test)                                |
-| 4 — Library               | ✅ Built and tested: folders, streaming upload with ClamAV scan, versions, preview, Recycle Bin, search                         |
-| 5 — Sharing & ACL         | ✅ Built and tested: shares with expiry/revoke, ACL editor with inheritance, Shared with/by me, external links (off by default) |
-| 6 — ONLYOFFICE & versions | Next                                                                                                                            |
+| Phase                     | State                                                                                                                                                               |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0 — Design                | ✅ Done                                                                                                                                                             |
+| 1 — Foundation            | ✅ Done (CI green on MySQL 8.4)                                                                                                                                     |
+| 2 — Authentication        | ✅ Built and tested: sign-in, MFA (TOTP + recovery codes), sessions, password reset, account security pages                                                         |
+| 3 — Org & RBAC            | ✅ Built and tested: users, departments, groups, role matrix, policy engine (462-cell RBAC test)                                                                    |
+| 4 — Library               | ✅ Built and tested: folders, streaming upload with ClamAV scan, versions, preview, Recycle Bin, search                                                             |
+| 5 — Sharing & ACL         | ✅ Built and tested: shares with expiry/revoke, ACL editor with inheritance, Shared with/by me, external links (off by default)                                     |
+| 6 — ONLYOFFICE & versions | ✅ Built and tested against a simulated Document Server: editor, save callbacks, presence, force-save, new blank files. Real co-editing check pending on the server |
+| 7 — Approvals             | Next                                                                                                                                                                |
 
 ## Getting started (development)
 

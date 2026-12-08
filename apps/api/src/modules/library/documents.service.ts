@@ -79,7 +79,8 @@ export class DocumentsService extends LibraryBase {
   // Upload pipeline (docs/04 §3.4): allow-list → size → magic bytes → ClamAV → commit
   // -------------------------------------------------------------------------
 
-  private async checkFile(
+  /** Runs the upload checks on one incoming file; on success the file sits in Temporary/. */
+  async checkFile(
     actor: Actor,
     file: IncomingFile,
     maxBytes: number,
@@ -151,7 +152,7 @@ export class DocumentsService extends LibraryBase {
     return { ...received, name, extension, mimeType: type.mimeTypes[0]!, scanStatus: this.ctx.scanner.mode };
   }
 
-  private async assertQuota(folder: Pick<FolderRow, 'library_type' | 'department_id'>, addBytes: number) {
+  async assertQuota(folder: Pick<FolderRow, 'library_type' | 'department_id'>, addBytes: number) {
     if (folder.library_type !== 'department' || folder.department_id === null) return;
     const dept = await this.db('departments')
       .where({ id: folder.department_id })
@@ -319,7 +320,15 @@ export class DocumentsService extends LibraryBase {
     actor: Actor,
     doc: DocumentRow,
     file: ReceivedFile & { scanStatus?: 'clean' | 'skipped'; name?: string },
-    opts: { source: 'upload' | 'restore'; changeDescription?: string | null; restoredFromVersionId?: number },
+    opts: {
+      source: 'upload' | 'restore' | 'onlyoffice';
+      changeDescription?: string | null;
+      restoredFromVersionId?: number;
+      /** Everyone who edited this version (ONLYOFFICE co-editing); the actor is always included. */
+      contributors?: readonly number[];
+      /** Force-save (status 6): the editing session continues, so its key must not change. */
+      keepEditKey?: boolean;
+    },
   ): Promise<number> {
     const me = actor.principal.userId;
     let committed: string | undefined;
@@ -355,6 +364,12 @@ export class DocumentsService extends LibraryBase {
           scan_status: file.scanStatus ?? 'clean',
           modified_by: me,
         });
+        if (opts.contributors) {
+          const ids = [...new Set([me, ...opts.contributors])];
+          await trx('document_version_contributors').insert(
+            ids.map((user_id) => ({ version_id: versionId, user_id })),
+          );
+        }
         await trx('documents')
           .where({ id: doc.id })
           .update({
@@ -363,7 +378,8 @@ export class DocumentsService extends LibraryBase {
             size_bytes: file.sizeBytes,
             last_modified_by: me,
             last_modified_at: new Date(),
-            edit_key: null,
+            // A new key starts a new co-editing session on the new version (docs/01 §4 rule 1).
+            ...(opts.keepEditKey ? {} : { edit_key: null }),
             // A changed document is no longer the approved version (docs/04 §3.8).
             ...(current.status === 'approved' ? { status: 'draft' } : {}),
           });
@@ -371,7 +387,11 @@ export class DocumentsService extends LibraryBase {
       });
       await this.audit(
         actor,
-        opts.source === 'restore' ? 'document.version_restored' : 'document.version_uploaded',
+        opts.source === 'restore'
+          ? 'document.version_restored'
+          : opts.source === 'onlyoffice'
+            ? 'document.edited_online'
+            : 'document.version_uploaded',
         doc,
         {
           versionNumber,

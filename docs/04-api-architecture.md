@@ -129,6 +129,8 @@ Principals are written as `{type: 'user', uuid}`, `{type: 'department' \| 'group
 | GET | `/documents/:uuid/editor-config?mode=edit\|view` | user | Returns `{ documentServerUrl: "/office/", config, token }`. `mode=edit` needs `edit`, otherwise it falls back to view |
 | POST | `/documents/:uuid/force-save` | user (edit) | Calls the DS Command Service `forcesave` |
 | GET | `/documents/:uuid/collaborators` | user (view) | Active editors |
+| GET | `/editor/settings` | user | `{ enabled }`: whether online editing is configured |
+| POST | `/documents/new` | user (upload on folder) | `{folderUuid, name, type: docx|xlsx|pptx}`. Creates a blank file (version 1) through the upload checks; same-name files get " (1)" |
 | GET | `/internal/onlyoffice/files/:versionId` | **DS JWT** | File stream for the Document Server. Internal listener only. The URL is embedded in the signed editor config, and the JWT's payload must name the same version |
 | POST | `/internal/onlyoffice/callback/:documentUuid` | **DS JWT** | Save callback (status handling in doc 01 §4). Always answers `{"error":0\|1}` |
 | GET | `/internal/onlyoffice/health` | internal | |
