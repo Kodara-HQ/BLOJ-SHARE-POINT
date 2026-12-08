@@ -221,15 +221,15 @@ export function ActivityLogPage() {
 
 export function LoginHistoryPage() {
   const [failedOnly, setFailedOnly] = useState(true);
-  const [emailInput, setEmailInput] = useState('');
-  const [email, setEmail] = useState('');
-  const history = useLoginHistory(failedOnly, email);
+  const [accountInput, setAccountInput] = useState('');
+  const [account, setAccount] = useState('');
+  const history = useLoginHistory(failedOnly, account);
   const items = history.data?.pages.flatMap((p) => p.items) ?? [];
   const summary = history.data?.pages[0]?.summary;
 
   const search = (e: FormEvent) => {
     e.preventDefault();
-    setEmail(emailInput.trim());
+    setAccount(accountInput.trim());
   };
 
   return (
@@ -260,9 +260,9 @@ export function LoginHistoryPage() {
       <form onSubmit={search} className="flex flex-wrap items-end gap-3">
         <Field
           label="Account"
-          placeholder="Part of an email address"
-          value={emailInput}
-          onChange={(e) => setEmailInput(e.target.value)}
+          placeholder="Employee ID or email"
+          value={accountInput}
+          onChange={(e) => setAccountInput(e.target.value)}
           className="w-72"
         />
         <Button type="submit" variant="secondary">
@@ -299,7 +299,7 @@ export function LoginHistoryPage() {
                   <td className="px-3 py-2 whitespace-nowrap text-slate-600">{when(r.createdAt)}</td>
                   <td className="px-3 py-2">
                     {r.user?.displayName ?? <span className="text-slate-500">Unknown</span>}
-                    <span className="block text-xs text-slate-500">{r.email}</span>
+                    <span className="block font-mono text-xs text-slate-500">{r.identifier}</span>
                   </td>
                   <td className="px-3 py-2">
                     {r.success ? (

@@ -22,7 +22,7 @@ export function LoginPage() {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
 
-  const [email, setEmail] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
   const [password, setPassword] = useState('');
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [code, setCode] = useState('');
@@ -35,7 +35,7 @@ export function LoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const outcome = await login(email, password);
+      const outcome = await login(employeeId, password);
       if (outcome.kind === 'mfa_required') setMfaToken(outcome.mfaToken);
       else navigate(next, { replace: true });
     } catch (err) {
@@ -121,15 +121,18 @@ export function LoginPage() {
 
   const locked = lockedMessage(error);
   return (
-    <AuthLayout title="Sign in" subtitle="Use your company account.">
+    <AuthLayout title="Sign in" subtitle="Use your Employee ID and password.">
       <form onSubmit={onSubmitPassword} className="space-y-4" noValidate>
         {locked ? <Alert tone="error">{locked}</Alert> : <FormError error={error} />}
         <Field
-          label="Email"
-          type="email"
+          label="Employee ID"
           autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          autoCapitalize="characters"
+          spellCheck={false}
+          maxLength={32}
+          placeholder="e.g. FIN-0042"
+          value={employeeId}
+          onChange={(e) => setEmployeeId(e.target.value)}
           autoFocus
           required
         />
@@ -141,7 +144,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        <Button type="submit" className="w-full" disabled={busy || !email || !password}>
+        <Button type="submit" className="w-full" disabled={busy || !employeeId.trim() || !password}>
           {busy ? 'Signing in…' : 'Sign in'}
         </Button>
         <p className="text-center text-sm">

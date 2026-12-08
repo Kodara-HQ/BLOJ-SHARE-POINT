@@ -80,8 +80,17 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
     app = buildApp(ctx);
   });
 
+  /**
+   * Signs in as the person with this email, using their Employee ID (the sign-in name). An email
+   * nobody has is sent as typed, i.e. as an unknown Employee ID.
+   */
   async function login(email: string, password = DEFAULT_PASSWORD) {
-    return request(app).post('/api/v1/auth/login').send({ email, password });
+    const row = await db('users')
+      .where({ email: email.trim().toLowerCase() })
+      .first<{ employee_id: string } | undefined>('employee_id');
+    return request(app)
+      .post('/api/v1/auth/login')
+      .send({ employeeId: row?.employee_id ?? email, password });
   }
 
   async function loginSession(email: string, password = DEFAULT_PASSWORD): Promise<Session> {
@@ -98,13 +107,21 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
   // ---------------------------------------------------------------------------
   describe('login', () => {
     it('signs in with valid credentials and sets hardened cookies', async () => {
-      const user = await createTestUser(db, { email: 'ama@example.com', departmentCode: 'FIN' });
-      const res = await login('AMA@example.com ');
+      const user = await createTestUser(db, {
+        email: 'ama@example.com',
+        employeeId: 'FIN-0042',
+        departmentCode: 'FIN',
+      });
+      // The Employee ID is matched without regard to case or surrounding spaces.
+      const res = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ employeeId: ' fin-0042 ', password: DEFAULT_PASSWORD });
       expect(res.status).toBe(200);
       expect(res.body.accessToken).toMatch(/^ey/);
       expect(res.body.expiresIn).toBe(900);
       expect(res.body.user).toMatchObject({
         email: 'ama@example.com',
+        employeeId: 'FIN-0042',
         department: { code: 'FIN' },
         roles: [{ code: 'employee' }],
         restrictions: [],
@@ -121,14 +138,14 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
 
       const history = await db('login_history').where({ user_id: user.id });
       expect(history).toHaveLength(1);
-      expect(history[0]).toMatchObject({ success: 1 });
+      expect(history[0]).toMatchObject({ success: 1, identifier_attempted: 'FIN-0042' });
       expect(await db('activity_logs').where({ action: 'auth.login', actor_id: user.id })).toHaveLength(1);
       const session = await db('sessions').where({ user_id: user.id }).first();
       expect(session.refresh_token_hash).toMatch(/^[0-9a-f]{64}$/);
       expect(session.refresh_token_hash).not.toBe(c.dmcs_rt!.value);
     });
 
-    it('returns the same error for unknown email and wrong password', async () => {
+    it('returns the same error for an unknown Employee ID and a wrong password', async () => {
       await createTestUser(db, { email: 'kofi@example.com' });
       const wrong = await login('kofi@example.com', 'not-the-password-123');
       const unknown = await login('nobody@example.com', 'not-the-password-123');
@@ -137,8 +154,15 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
       expect(wrong.body.error.code).toBe('INVALID_CREDENTIALS');
       expect(unknown.body.error.code).toBe(wrong.body.error.code);
       expect(unknown.body.error.message).toBe(wrong.body.error.message);
-      const reasons = (await db('login_history').orderBy('id')).map((r) => r.failure_reason);
-      expect(reasons).toEqual(['bad_password', 'unknown_user']);
+      const rows = await db('login_history').orderBy('id');
+      expect(rows.map((r) => r.failure_reason)).toEqual(['bad_password', 'unknown_user']);
+      expect(rows[1].identifier_attempted).toBe('NOBODY@EXAMPLE.COM');
+
+      // Email addresses are not sign-in names.
+      const byEmail = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ email: 'kofi@example.com', password: DEFAULT_PASSWORD });
+      expect(byEmail.status).toBe(400);
     });
 
     it('locks the account after 5 failures, then unlocks after the lockout period', async () => {
@@ -180,7 +204,7 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
     });
 
     it('validates input', async () => {
-      const res = await request(app).post('/api/v1/auth/login').send({ email: 'not-an-email', password: '' });
+      const res = await request(app).post('/api/v1/auth/login').send({ employeeId: '', password: '' });
       expect(res.status).toBe(400);
       expect(res.body.error.code).toBe('VALIDATION_FAILED');
     });
@@ -190,11 +214,11 @@ describe.skipIf(!hasTestDb)('authentication (HTTP + MySQL)', () => {
       for (let i = 0; i < 3; i++) {
         await request(limited)
           .post('/api/v1/auth/login')
-          .send({ email: 'x@example.com', password: 'wrong-password' });
+          .send({ employeeId: 'X-1', password: 'wrong-password' });
       }
       const res = await request(limited)
         .post('/api/v1/auth/login')
-        .send({ email: 'x@example.com', password: 'wrong-password' });
+        .send({ employeeId: 'X-1', password: 'wrong-password' });
       expect(res.status).toBe(429);
       expect(res.body.error.code).toBe('RATE_LIMITED');
     });

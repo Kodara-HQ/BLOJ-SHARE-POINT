@@ -1,3 +1,4 @@
+import { EMPLOYEE_ID_MAX, isValidEmployeeId } from '@dmcs/shared';
 import { ChevronLeft, ChevronRight, UserPlus, UsersRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -31,6 +32,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   const departments = useDepartments();
   const roles = assignableRoles(me.roles);
   const [form, setForm] = useState({
+    employeeId: '',
     email: '',
     firstName: '',
     lastName: '',
@@ -49,6 +51,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     const departmentId = form.departmentId ? Number(form.departmentId) : null;
     const scoped = form.roleCode === 'dept_head' || form.roleCode === 'dept_admin';
     return {
+      employeeId: form.employeeId.trim().toUpperCase(),
       email: form.email,
       firstName: form.firstName,
       lastName: form.lastName,
@@ -69,12 +72,24 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       title="Invite a user"
-      description="They’ll get an email with a link to choose a password. The link works for 72 hours."
+      description="They’ll get an email with their Employee ID and a link to choose a password. The link works for 72 hours."
       onClose={onClose}
     >
       <form id="invite-user" onSubmit={onSubmit} className="space-y-4" noValidate>
         <FormError error={create.error} />
-        <Field label="Work email" type="email" value={form.email} onChange={set('email')} required />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Employee ID"
+            hint="Used to sign in. Letters, numbers, . _ -"
+            value={form.employeeId}
+            onChange={set('employeeId')}
+            maxLength={EMPLOYEE_ID_MAX}
+            autoCapitalize="characters"
+            spellCheck={false}
+            required
+          />
+          <Field label="Work email" type="email" value={form.email} onChange={set('email')} required />
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" value={form.firstName} onChange={set('firstName')} required />
           <Field label="Last name" value={form.lastName} onChange={set('lastName')} required />
@@ -110,6 +125,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
             type="submit"
             disabled={
               create.isPending ||
+              !isValidEmployeeId(form.employeeId) ||
               !form.email ||
               !form.firstName.trim() ||
               !form.lastName.trim() ||
@@ -151,7 +167,7 @@ export function UsersPage() {
           label="Search users"
           type="search"
           className="min-w-56 flex-1"
-          placeholder="Name or email"
+          placeholder="Name, email or Employee ID"
           value={q}
           onChange={(e) => {
             setQ(e.target.value);
@@ -219,7 +235,9 @@ export function UsersPage() {
                       >
                         {u.displayName}
                       </Link>
-                      <div className="text-xs text-slate-500">{u.email}</div>
+                      <div className="text-xs text-slate-500">
+                        <span className="font-mono">{u.employeeId}</span> · {u.email}
+                      </div>
                     </td>
                     <td className="px-4 py-2">{u.department?.name ?? '—'}</td>
                     <td className="px-4 py-2">

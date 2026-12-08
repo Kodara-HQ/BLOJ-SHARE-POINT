@@ -1,4 +1,4 @@
-import { ROLES, type RoleCode } from '@dmcs/shared';
+import { EMPLOYEE_ID_MAX, ROLES, type RoleCode } from '@dmcs/shared';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
@@ -39,6 +39,7 @@ function ProfileForm({ user }: { user: AdminUser }) {
   const [form, setForm] = useState({
     firstName: user.firstName,
     lastName: user.lastName,
+    employeeId: user.employeeId,
     email: user.email,
     jobTitle: user.jobTitle ?? '',
     phone: user.phone ?? '',
@@ -49,6 +50,7 @@ function ProfileForm({ user }: { user: AdminUser }) {
     () =>
       adminApi.updateUser(user.uuid, {
         ...form,
+        employeeId: form.employeeId.trim().toUpperCase(),
         departmentId: form.departmentId ? Number(form.departmentId) : null,
       }),
     [adminKeys.users, adminKeys.departments],
@@ -73,6 +75,15 @@ function ProfileForm({ user }: { user: AdminUser }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="First name" value={form.firstName} onChange={set('firstName')} required />
         <Field label="Last name" value={form.lastName} onChange={set('lastName')} required />
+        <Field
+          label="Employee ID"
+          hint="Used to sign in"
+          value={form.employeeId}
+          onChange={set('employeeId')}
+          maxLength={EMPLOYEE_ID_MAX}
+          spellCheck={false}
+          required
+        />
         <Field label="Email" type="email" value={form.email} onChange={set('email')} required />
         <Field label="Job title" value={form.jobTitle} onChange={set('jobTitle')} />
         <Field label="Phone" type="tel" value={form.phone} onChange={set('phone')} />
@@ -291,7 +302,7 @@ function AccountActions({ user }: { user: AdminUser }) {
           }
         >
           <p className="text-sm text-slate-700">
-            {user.displayName} · {user.email}
+            {user.displayName} · {user.employeeId} · {user.email}
           </p>
           {run.isError && (
             <div className="mt-3">

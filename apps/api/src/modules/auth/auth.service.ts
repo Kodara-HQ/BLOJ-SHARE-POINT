@@ -1,3 +1,4 @@
+import { normalizeEmployeeId } from '@dmcs/shared';
 import { randomInt, randomUUID } from 'node:crypto';
 import argon2 from 'argon2';
 import type { Knex } from 'knex';
@@ -9,6 +10,7 @@ import type { RequestMeta } from '../audit/audit.service.js';
 import {
   buildMe,
   findUserByEmail,
+  findUserByEmployeeId,
   findUserById,
   findUserByUuid,
   getUserRoles,
@@ -62,7 +64,8 @@ export interface SessionSummary {
   current: boolean;
 }
 
-const invalidCredentials = () => new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
+const invalidCredentials = () =>
+  new AppError(401, 'INVALID_CREDENTIALS', 'Employee ID or password is incorrect');
 const sessionRevoked = () =>
   new AppError(401, 'SESSION_REVOKED', 'Your session has ended. Please sign in again.');
 
@@ -77,11 +80,13 @@ export class AuthService {
   // Login
   // ---------------------------------------------------------------------------
 
-  async login(email: string, password: string, meta: RequestMeta): Promise<LoginResult> {
-    const user = await findUserByEmail(this.db, email);
+  /** Sign-in with Employee ID and password (docs/04 §3.1). */
+  async login(employeeId: string, password: string, meta: RequestMeta): Promise<LoginResult> {
+    const identifier = normalizeEmployeeId(employeeId);
+    const user = await findUserByEmployeeId(this.db, identifier);
     if (!user) {
       await verifyAgainstDummy(password);
-      await this.recordLogin({ email, success: false, reason: 'unknown_user', meta });
+      await this.recordLogin({ identifier, success: false, reason: 'unknown_user', meta });
       throw invalidCredentials();
     }
 
@@ -93,7 +98,7 @@ export class AuthService {
     }
     // Only reveal account state after the correct password was supplied.
     if (user.status !== 'active') {
-      await this.recordLogin({ email, userId: user.id, success: false, reason: 'deactivated', meta });
+      await this.recordLogin({ identifier, userId: user.id, success: false, reason: 'deactivated', meta });
       throw new AppError(403, 'ACCOUNT_DISABLED', 'This account is not active. Contact your administrator.');
     }
 
@@ -142,7 +147,7 @@ export class AuthService {
     await this.db('users')
       .where({ id: user.id })
       .update({ failed_login_count: 0, locked_until: null, last_login_at: new Date() });
-    await this.recordLogin({ email: user.email, userId: user.id, success: true, mfaUsed, meta });
+    await this.recordLogin({ identifier: user.employee_id, userId: user.id, success: true, mfaUsed, meta });
     await this.ctx.audit.record({
       actorId: user.id,
       action: 'auth.login',
@@ -196,11 +201,19 @@ export class AuthService {
         ...meta,
       });
     }
-    await this.recordLogin({ email: user.email, userId: user.id, success: false, reason, mfaUsed, meta });
+    await this.recordLogin({
+      identifier: user.employee_id,
+      userId: user.id,
+      success: false,
+      reason,
+      mfaUsed,
+      meta,
+    });
   }
 
   private async recordLogin(args: {
-    email: string;
+    /** What was typed at sign-in (the Employee ID). */
+    identifier: string;
     userId?: number;
     success: boolean;
     reason?: 'bad_password' | 'unknown_user' | 'locked' | 'deactivated' | 'mfa_failed';
@@ -209,7 +222,7 @@ export class AuthService {
   }): Promise<void> {
     await this.db('login_history').insert({
       user_id: args.userId ?? null,
-      email_attempted: args.email.slice(0, 254),
+      identifier_attempted: args.identifier.slice(0, 254),
       success: args.success ? 1 : 0,
       failure_reason: args.reason ?? null,
       mfa_used: args.mfaUsed ? 1 : 0,
@@ -499,8 +512,8 @@ export class AuthService {
       purpose === 'invite'
         ? {
             subject: `${app}: your new account`,
-            text: `Hello ${user.first_name},\n\nAn account has been created for you. Choose your password within 72 hours using this link:\n${link}\n\nYour sign-in email is ${user.email}.`,
-            html: `<p>Hello ${name},</p><p>An account has been created for you. Choose your password within 72 hours:</p><p><a href="${link}">Set my password</a></p><p>Your sign-in email is ${escapeHtml(user.email)}.</p>`,
+            text: `Hello ${user.first_name},\n\nAn account has been created for you. Choose your password within 72 hours using this link:\n${link}\n\nYou sign in with your Employee ID: ${user.employee_id}.`,
+            html: `<p>Hello ${name},</p><p>An account has been created for you. Choose your password within 72 hours:</p><p><a href="${link}">Set my password</a></p><p>You sign in with your Employee ID: <strong>${escapeHtml(user.employee_id)}</strong>.</p>`,
           }
         : {
             subject: `${app}: reset your password`,

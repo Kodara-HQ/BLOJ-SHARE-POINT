@@ -33,7 +33,7 @@ requestId → pino-http logger → helmet(CSP) → cors(own origin only) → rat
 ### 3.1 Auth — `/auth`
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/auth/login` | `{email, password}` → `{accessToken, user}` + refresh cookie, **or** `{mfaRequired: true, mfaToken}` (5-min challenge token) |
+| POST | `/auth/login` | `{employeeId, password}` (Employee ID is trimmed and matched case-insensitively) → `{accessToken, user}` + refresh cookie, **or** `{mfaRequired: true, mfaToken}` (5-min challenge token) |
 | POST | `/auth/mfa/verify` | `{mfaToken, code \| recoveryCode}` → tokens |
 | POST | `/auth/refresh` | Cookie + `X-CSRF-Token` → rotated refresh cookie + new access token. Reuse of an old token revokes the family |
 | POST | `/auth/logout` | Revokes the current session |
@@ -53,8 +53,8 @@ requestId → pino-http logger → helmet(CSP) → cors(own origin only) → rat
 | GET/PATCH | `/me` | Profile (name, phone, job title, avatar) |
 | GET | `/me/login-history` | |
 | GET | `/users?q=&departmentId=&status=` | Directory for share pickers (minimal fields). Admin gets full fields |
-| POST | `/users` | Admin: create (status `pending`, invitation email with a set-password link) |
-| GET/PATCH | `/users/:uuid` | Admin |
+| POST | `/users` | Admin: create with a unique `employeeId` (status `pending`, invitation email with the Employee ID and a set-password link). `409 EMPLOYEE_ID_TAKEN` / `EMAIL_TAKEN` |
+| GET/PATCH | `/users/:uuid` | Admin. `employeeId` is shown to administrators only (not in the directory) and can be changed |
 | POST | `/users/:uuid/activate` · `/deactivate` · `/unlock` · `/reset-password` · `/reset-mfa` | Admin. Deactivation revokes sessions |
 | PUT | `/users/:uuid/roles` | `[{roleCode, departmentId?}]`, enforcing the rank rule |
 | POST | `/users/:uuid/transfer-ownership` | Super Admin: move personal docs to another user |
@@ -166,7 +166,7 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 | GET | `/admin/overview` | `admin.storage.view`. Users by status, storage per library (live documents, Recycle Bin, current and all-version bytes, quota), uploads per day (14 days, UTC), signed-in sessions, failed sign-ins (24 h), DS and ClamAV health, latest run of each backup job (needs `admin.backups.view`) |
 | GET | `/admin/audit?actor=&action=&entityType=&from=&to=&department=&before=&limit=` | `admin.audit.view`. `action` is a prefix (`document.`). Department-scoped holders see only rows of their departments; asking for another department is 403 |
 | GET | `/admin/audit/export?…same filters` | CSV (UTF-8 with BOM, up to 10 000 rows). Cells that start like a formula are prefixed with `'`. The export itself is audited (`audit.exported`) |
-| GET | `/admin/login-history?failed=&email=&from=&to=&before=&limit=` | `admin.audit.view`. Includes `summary.failed24h` and the top 5 source addresses. Department scope: only users of those departments (unknown emails are company-wide only) |
+| GET | `/admin/login-history?failed=&account=&from=&to=&before=&limit=` | `admin.audit.view`. Includes `summary.failed24h` and the top 5 source addresses. Department scope: only users of those departments (`account` matches the typed sign-in name or the user's email; attempts for unknown IDs are company-wide only) |
 | GET/PUT | `/admin/settings` | `admin.settings.manage` (Super Admin). PUT takes only the keys to change; each is range-checked, `mfa_required_roles` must keep `super_admin`. Changes are audited with before/after. Server configuration is reported as on/off only; secrets are never returned |
 | GET/POST | `/admin/retention-policies` | `admin.retention.manage`. Each policy reports `matchingDocuments`, what it would act on now |
 | PATCH | `/admin/retention-policies/:id` | Partial update, including `isActive` |

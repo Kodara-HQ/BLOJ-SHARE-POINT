@@ -27,6 +27,7 @@ export interface RoleAssignment {
 }
 
 export interface AdminUser extends UserSummary {
+  employeeId: string;
   phone: string | null;
   status: UserStatus;
   roles: RoleAssignment[];

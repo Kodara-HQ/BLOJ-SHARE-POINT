@@ -46,9 +46,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       status,
       user,
-      async login(email, password) {
+      async login(employeeId, password) {
         const res = await apiPost<AuthResponse | { mfaRequired: true; mfaToken: string }>('/auth/login', {
-          email,
+          employeeId,
           password,
         });
         if ('mfaRequired' in res) return { kind: 'mfa_required', mfaToken: res.mfaToken };

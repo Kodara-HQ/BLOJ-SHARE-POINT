@@ -116,6 +116,7 @@ describe.skipIf(!url)('database migrations & seed (MySQL 8)', () => {
     const dept = await db('departments').where({ code: 'HR' }).first<{ id: number }>('id');
     const [userId] = await db('users').insert({
       uuid: '00000000-0000-4000-8000-000000000001',
+      employee_id: 'HR-1',
       email: 'a@example.com',
       password_hash: 'x',
       first_name: 'A',
@@ -125,12 +126,23 @@ describe.skipIf(!url)('database migrations & seed (MySQL 8)', () => {
     await expect(
       db('users').insert({
         uuid: '00000000-0000-4000-8000-000000000002',
+        employee_id: 'HR-2',
         email: 'A@EXAMPLE.COM',
         password_hash: 'x',
         first_name: 'C',
         last_name: 'D',
       }),
     ).rejects.toThrow(/uq_users_email/);
+    await expect(
+      db('users').insert({
+        uuid: '00000000-0000-4000-8000-000000000003',
+        employee_id: 'HR-1',
+        email: 'c@example.com',
+        password_hash: 'x',
+        first_name: 'E',
+        last_name: 'F',
+      }),
+    ).rejects.toThrow(/uq_users_employee_id/);
 
     const [rootId] = await db('folders').insert({
       uuid: '00000000-0000-4000-8000-0000000000f1',

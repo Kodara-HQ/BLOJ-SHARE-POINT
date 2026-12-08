@@ -66,7 +66,8 @@ export interface AuditFilter {
 
 export interface LoginEntry {
   id: number;
-  email: string;
+  /** What was typed as the sign-in name (normally an Employee ID). */
+  identifier: string;
   user: { uuid: string; displayName: string } | null;
   success: boolean;
   failureReason: string | null;
@@ -144,7 +145,7 @@ export interface BackupRun extends BackupSummary {
 export const opsKeys = {
   overview: ['admin', 'overview'] as const,
   audit: (f: AuditFilter) => ['admin', 'audit', f] as const,
-  logins: (failed: boolean, email: string) => ['admin', 'logins', failed, email] as const,
+  logins: (failed: boolean, account: string) => ['admin', 'logins', failed, account] as const,
   settings: ['admin', 'settings'] as const,
   retention: ['admin', 'retention'] as const,
   backups: (job: string) => ['admin', 'backups', job] as const,
@@ -176,15 +177,15 @@ export const useAuditLog = (filter: AuditFilter) =>
     placeholderData: keepPreviousData,
   });
 
-export const useLoginHistory = (failed: boolean, email: string) =>
+export const useLoginHistory = (failed: boolean, account: string) =>
   useInfiniteQuery({
-    queryKey: opsKeys.logins(failed, email),
+    queryKey: opsKeys.logins(failed, account),
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
       apiGet<LoginPage>(
         `/admin/login-history?${params({
           failed: failed ? 'true' : undefined,
-          email: email || undefined,
+          account: account || undefined,
           limit: 50,
           before: pageParam || undefined,
         })}`,

@@ -52,6 +52,10 @@ export function ProfilePage() {
       <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
         <dl className="mb-5 grid gap-3 text-sm sm:grid-cols-2">
           <div>
+            <dt className="text-slate-500">Employee ID</dt>
+            <dd className="font-mono text-slate-900">{me.employeeId}</dd>
+          </div>
+          <div>
             <dt className="text-slate-500">Email</dt>
             <dd className="text-slate-900">{me.email}</dd>
           </div>
@@ -101,7 +105,7 @@ export function ProfilePage() {
             />
           </div>
           <p className="text-xs text-slate-500">
-            Email, department and roles are managed by your administrator.
+            Employee ID, email, department and roles are managed by your administrator.
           </p>
           <Button type="submit" disabled={busy || !form.firstName.trim() || !form.lastName.trim()}>
             {busy ? 'Saving…' : 'Save changes'}

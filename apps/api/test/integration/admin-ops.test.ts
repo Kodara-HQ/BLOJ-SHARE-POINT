@@ -101,7 +101,7 @@ describe.skipIf(!hasTestDb)('dashboard, administration and operations jobs (HTTP
     });
     const login = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: user.email, password: DEFAULT_PASSWORD });
+      .send({ employeeId: user.employeeId, password: DEFAULT_PASSWORD });
     const verify = await request(app)
       .post('/api/v1/auth/mfa/verify')
       .send({ mfaToken: login.body.mfaToken, code: totpAt(secret, timeStep()) });
@@ -308,7 +308,9 @@ describe.skipIf(!hasTestDb)('dashboard, administration and operations jobs (HTTP
     await upload(hr, await root(hr, 'HR'), 'h1.pdf', 70);
     await upload(fin, await root(fin, 'personal'), 'p.pdf', 5);
     expect((await fin.del(`/documents/${doc}`)).status).toBe(204);
-    await request(app).post('/api/v1/auth/login').send({ email: fin.email, password: 'wrong-password-123' });
+    await request(app)
+      .post('/api/v1/auth/login')
+      .send({ employeeId: fin.employeeId, password: 'wrong-password-123' });
     await db('backup_runs').insert([
       { job: 'mysql_dump', target: 'local', status: 'failed', started_at: new Date(Date.now() - 7_200_000) },
       { job: 'mysql_dump', target: 'local', status: 'success', started_at: new Date(), bytes: 1234 },
@@ -435,23 +437,23 @@ describe.skipIf(!hasTestDb)('dashboard, administration and operations jobs (HTTP
     const head = await actor([{ code: 'dept_head', departmentCode: 'FIN' }]);
     const fin = await actor([{ code: 'employee' }], 'FIN');
     const hr = await actor([{ code: 'employee' }], 'HR');
-    for (const email of [fin.email, hr.email, 'nobody@example.com'])
-      await request(app).post('/api/v1/auth/login').send({ email, password: 'not-the-password-1' });
+    for (const employeeId of [fin.employeeId, hr.employeeId, 'NOBODY-1'])
+      await request(app).post('/api/v1/auth/login').send({ employeeId, password: 'not-the-password-1' });
 
     const failed = await superAdmin.get('/admin/login-history?failed=true');
     expect(failed.status).toBe(200);
-    expect(failed.body.items.map((r: { email: string }) => r.email).sort()).toEqual(
-      [fin.email, hr.email, 'nobody@example.com'].sort(),
+    expect(failed.body.items.map((r: { identifier: string }) => r.identifier).sort()).toEqual(
+      [fin.employeeId, hr.employeeId, 'NOBODY-1'].sort(),
     );
     expect(failed.body.items.every((r: { success: boolean }) => !r.success)).toBe(true);
     expect(failed.body.summary.failed24h).toBe(3);
     expect(failed.body.summary.topSources[0].failures).toBe(3);
 
     const scoped = await head.get('/admin/login-history?failed=true');
-    expect(scoped.body.items.map((r: { email: string }) => r.email)).toEqual([fin.email]);
-    const one = await superAdmin.get(`/admin/login-history?email=${encodeURIComponent(hr.email)}`);
+    expect(scoped.body.items.map((r: { identifier: string }) => r.identifier)).toEqual([fin.employeeId]);
+    const one = await superAdmin.get(`/admin/login-history?account=${encodeURIComponent(hr.employeeId)}`);
     expect(one.body.items.length).toBeGreaterThan(0);
-    expect(one.body.items.every((r: { email: string }) => r.email === hr.email)).toBe(true);
+    expect(one.body.items.every((r: { identifier: string }) => r.identifier === hr.employeeId)).toBe(true);
   });
 
   it('settings: super admin only, validated, audited, effective at once, no secrets', async () => {

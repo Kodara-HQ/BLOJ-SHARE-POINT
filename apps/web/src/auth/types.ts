@@ -4,6 +4,7 @@ export type Restriction = 'password_change' | 'mfa_setup';
 
 export interface Me {
   uuid: string;
+  employeeId: string;
   email: string;
   firstName: string;
   lastName: string;

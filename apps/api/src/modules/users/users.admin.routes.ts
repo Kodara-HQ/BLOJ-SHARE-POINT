@@ -1,4 +1,4 @@
-import { ROLE_CODES } from '@dmcs/shared';
+import { EMPLOYEE_ID_PATTERN, ROLE_CODES } from '@dmcs/shared';
 import { Router } from 'express';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
@@ -21,6 +21,11 @@ const phone = nullableText(40).refine(
   'Invalid phone number',
 );
 const email = z.string().trim().toLowerCase().email().max(254);
+const employeeId = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(EMPLOYEE_ID_PATTERN, 'Use letters, digits, dot, dash or underscore (up to 32)');
 const departmentId = z.number().int().positive().nullable();
 const roles = z
   .array(z.object({ roleCode: z.enum(ROLE_CODES), departmentId: departmentId.default(null) }))
@@ -40,6 +45,7 @@ const schemas = {
   create: {
     body: z
       .object({
+        employeeId,
         email,
         firstName: name,
         lastName: name,
@@ -54,6 +60,7 @@ const schemas = {
     ...uuidParam,
     body: z
       .object({
+        employeeId: employeeId.optional(),
         email: email.optional(),
         firstName: name.optional(),
         lastName: name.optional(),

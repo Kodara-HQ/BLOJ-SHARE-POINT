@@ -81,6 +81,7 @@ export function testContext(db: Knex): AppContext & { mailer: MemoryMailer } {
 }
 
 export interface TestUserOptions {
+  employeeId?: string;
   email?: string;
   password?: string;
   firstName?: string;
@@ -100,8 +101,10 @@ export async function createTestUser(db: Knex, opts: TestUserOptions = {}) {
     ? (await db('departments').where({ code: opts.departmentCode }).first<{ id: number }>('id')).id
     : null;
   const email = opts.email ?? `user-${randomUUID().slice(0, 8)}@example.com`;
+  const employeeId = opts.employeeId ?? `T${randomUUID().slice(0, 8).toUpperCase()}`;
   const [id] = await db('users').insert({
     uuid: randomUUID(),
+    employee_id: employeeId,
     email,
     password_hash: await hashPassword(opts.password ?? DEFAULT_PASSWORD),
     first_name: opts.firstName ?? 'Test',
@@ -119,5 +122,5 @@ export async function createTestUser(db: Knex, opts: TestUserOptions = {}) {
       : null;
     await db('user_roles').insert({ user_id: id, role_id: roleRow.id, department_id: scopeDept });
   }
-  return { id: id!, email, password: opts.password ?? DEFAULT_PASSWORD };
+  return { id: id!, email, employeeId, password: opts.password ?? DEFAULT_PASSWORD };
 }

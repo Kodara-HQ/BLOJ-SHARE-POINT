@@ -1,4 +1,5 @@
 import type { PermissionCode, PermissionScope, RoleCode } from '@dmcs/shared';
+import { normalizeEmployeeId } from '@dmcs/shared';
 import type { Knex } from 'knex';
 
 export type UserStatus = 'pending' | 'active' | 'locked' | 'deactivated';
@@ -6,6 +7,7 @@ export type UserStatus = 'pending' | 'active' | 'locked' | 'deactivated';
 export interface UserRow {
   id: number;
   uuid: string;
+  employee_id: string;
   email: string;
   password_hash: string;
   first_name: string;
@@ -36,6 +38,10 @@ export interface UserRoleRow {
 
 export const findUserByEmail = (db: Knex, email: string) =>
   db<UserRow>('users').where({ email: email.trim() }).first();
+export const findUserByEmployeeId = (db: Knex, employeeId: string) =>
+  db<UserRow>('users')
+    .where({ employee_id: normalizeEmployeeId(employeeId) })
+    .first();
 export const findUserById = (db: Knex, id: number) => db<UserRow>('users').where({ id }).first();
 export const findUserByUuid = (db: Knex, uuid: string) => db<UserRow>('users').where({ uuid }).first();
 
@@ -69,6 +75,7 @@ export async function getUserPermissions(
 
 export interface MeDto {
   uuid: string;
+  employeeId: string;
   email: string;
   firstName: string;
   lastName: string;
@@ -95,6 +102,7 @@ export async function buildMe(db: Knex, user: UserRow, restrictions: string[]): 
   ]);
   return {
     uuid: user.uuid,
+    employeeId: user.employee_id,
     email: user.email,
     firstName: user.first_name,
     lastName: user.last_name,

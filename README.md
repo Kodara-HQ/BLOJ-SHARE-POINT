@@ -29,7 +29,7 @@ npm install
 Copy-Item apps/api/.env.example apps/api/.env   # then set DATABASE_URL, STORAGE_ROOT, JWT_ACCESS_SECRET, MFA_ENCRYPTION_KEY
 npm run db:migrate
 npm run db:seed
-npm run user:create-admin -w @dmcs/api -- you@company.com First Last   # prints a one-time password
+npm run user:create-admin -w @dmcs/api -- EMP0001 you@company.com First Last   # Employee ID first; prints a one-time password
 npm run dev                                     # API on :4000, web on http://localhost:5173
 ```
 

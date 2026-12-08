@@ -63,7 +63,7 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
     const user = await createTestUser(db, { departmentCode, roles, mfaSecret: secret, mfaKey: ctx.mfaKey });
     const login = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: user.email, password: DEFAULT_PASSWORD });
+      .send({ employeeId: user.employeeId, password: DEFAULT_PASSWORD });
     const verify = await request(app)
       .post('/api/v1/auth/mfa/verify')
       .send({ mfaToken: login.body.mfaToken, code: totpAt(secret, timeStep()) });
@@ -99,6 +99,7 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
       const admin = await actor([{ code: 'company_admin' }]);
       const fin = await departmentId(db, 'FIN');
       const res = await admin.post('/users', {
+        employeeId: ' fin-0107 ',
         email: 'New.Person@Example.com',
         firstName: 'New',
         lastName: 'Person',
@@ -107,6 +108,7 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
       });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
+        employeeId: 'FIN-0107',
         email: 'new.person@example.com',
         status: 'pending',
         department: { code: 'FIN' },
@@ -114,6 +116,7 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
       });
       const mail = ctx.mailer.sent.at(-1)!;
       expect(mail.to).toBe('new.person@example.com');
+      expect(mail.text).toContain('FIN-0107');
       expect(mail.text).toMatch(/\/reset-password#token=[\w-]+/);
       expect(await auditActions()).toContain('user.created');
 
@@ -132,8 +135,17 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
     it('rejects duplicates and non-admins', async () => {
       const admin = await actor([{ code: 'company_admin' }]);
       const employee = await actor([{ code: 'employee' }]);
-      const body = { email: employee.email, firstName: 'A', lastName: 'B' };
+      const body = { employeeId: 'NEW-1', email: employee.email, firstName: 'A', lastName: 'B' };
       expect((await admin.post('/users', body)).body.error.code).toBe('EMAIL_TAKEN');
+      const sameId = { ...body, employeeId: employee.employeeId.toLowerCase(), email: 'fresh@example.com' };
+      expect((await admin.post('/users', sameId)).body.error.code).toBe('EMPLOYEE_ID_TAKEN');
+      expect(
+        (await admin.post('/users', { ...body, employeeId: 'bad id!', email: 'f2@example.com' })).status,
+      ).toBe(400);
+      const other = await actor([{ code: 'employee' }]);
+      expect(
+        (await admin.patch(`/users/${other.uuid}`, { employeeId: employee.employeeId })).body.error.code,
+      ).toBe('EMPLOYEE_ID_TAKEN');
       expect((await employee.post('/users', { ...body, email: 'x@example.com' })).status).toBe(403);
       expect((await employee.get(`/users/${admin.uuid}`)).status).toBe(403);
     });
@@ -221,6 +233,7 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
       const employee = await actor([{ code: 'employee' }]);
       await db('users').insert({
         uuid: '00000000-0000-4000-8000-0000000000aa',
+        employee_id: 'GONE-1',
         email: 'gone@example.com',
         password_hash: 'x',
         first_name: 'Gone',

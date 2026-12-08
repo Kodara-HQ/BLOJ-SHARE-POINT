@@ -37,6 +37,7 @@ const DEPARTMENTS = {
 
 const USER = {
   uuid: '11111111-1111-4111-8111-111111111111',
+  employeeId: 'FIN-0007',
   email: 'kofi@example.com',
   firstName: 'Kofi',
   lastName: 'Boateng',
@@ -85,6 +86,7 @@ describe('administration', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Invite user/ }));
     const dialog = screen.getByRole('dialog', { name: 'Invite a user' });
+    await userEvent.type(within(dialog).getByLabelText(/Employee ID/), 'fin-0108');
     await userEvent.type(within(dialog).getByLabelText('Work email'), 'esi@example.com');
     await userEvent.type(within(dialog).getByLabelText('First name'), 'Esi');
     await userEvent.type(within(dialog).getByLabelText('Last name'), 'Owusu');
@@ -96,6 +98,7 @@ describe('administration', () => {
       expect(router.state.location.pathname).toBe('/admin/users/22222222-2222-4222-8222-222222222222'),
     );
     expect(calls.find((c) => c.method === 'POST' && c.path === '/api/v1/users')?.body).toEqual({
+      employeeId: 'FIN-0108',
       email: 'esi@example.com',
       firstName: 'Esi',
       lastName: 'Owusu',

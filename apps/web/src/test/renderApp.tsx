@@ -19,6 +19,7 @@ export type Handler = (req: MockRequest) => MockReply;
 
 export const TEST_USER: Me = {
   uuid: '6f1c2f7e-0000-4000-8000-000000000001',
+  employeeId: 'FIN-0042',
   email: 'ama.mensah@example.com',
   firstName: 'Ama',
   lastName: 'Mensah',

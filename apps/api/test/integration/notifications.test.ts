@@ -101,7 +101,7 @@ describe.skipIf(!hasTestDb)('notifications, realtime and audit (HTTP + MySQL)', 
     });
     const login = await request(app)
       .post('/api/v1/auth/login')
-      .send({ email: user.email, password: DEFAULT_PASSWORD });
+      .send({ employeeId: user.employeeId, password: DEFAULT_PASSWORD });
     const verify = await request(app)
       .post('/api/v1/auth/mfa/verify')
       .send({ mfaToken: login.body.mfaToken, code: totpAt(secret, timeStep()) });

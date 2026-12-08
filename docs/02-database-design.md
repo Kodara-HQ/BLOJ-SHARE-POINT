@@ -26,6 +26,7 @@ erDiagram
   users {
     int id PK
     char uuid UK
+    varchar employee_id UK
     varchar email UK
     varchar password_hash
     int department_id FK
@@ -227,12 +228,12 @@ erDiagram
 | Area | Table | Purpose |
 |---|---|---|
 | Org | `departments` | Workspaces. `code` doubles as the allow-listed storage folder name |
-| | `users` | Accounts. Status lifecycle `pending → active ↔ locked → deactivated`. Never hard-deleted |
+| | `users` | Accounts. People sign in with `employee_id` (unique, stored upper-case); `email` is for invitations, password resets and notifications. Status lifecycle `pending → active ↔ locked → deactivated`. Never hard-deleted |
 | | `user_groups`, `user_group_members` | Ad-hoc groups for sharing and approvals (`groups` is a reserved word in MySQL 8) |
 | RBAC | `roles`, `permissions`, `role_permissions` | Role catalogue. `role_permissions.scope` says *where* a grant applies |
 | | `user_roles` | Role assignment, optionally scoped to a department (e.g. Dept Head **of Finance**) |
 | Auth | `sessions` | Refresh-token sessions, rotation families, revocation |
-| | `login_history` | Every attempt, success or failure (failed-login monitoring) |
+| | `login_history` | Every attempt, success or failure (failed-login monitoring). `identifier_attempted` keeps what was typed as the sign-in name |
 | | `password_resets`, `mfa_recovery_codes` | Hashed one-time tokens |
 | Library | `folders` | Tree per library. Materialised `path` gives fast subtree and ancestor ACL lookups |
 | | `documents` | Metadata + pointer to the current version. Soft-deleted into the Recycle Bin |

@@ -1,3 +1,4 @@
+import { EMPLOYEE_ID_PATTERN, normalizeEmployeeId } from '@dmcs/shared';
 import { randomUUID } from 'node:crypto';
 import { loadEnv } from '../config/env.js';
 import { loadDotEnv } from '../config/loadDotEnv.js';
@@ -16,7 +17,7 @@ async function main(): Promise<void> {
   const command = process.argv[2] as Command | undefined;
   if (!command || !commands.includes(command)) {
     throw new Error(`Usage: db <${commands.join('|')}>
-       db create-admin <email> <first name> <last name>
+       db create-admin <employee id> <email> <first name> <last name>
        db grants <runtime user> [host]`);
   }
   loadDotEnv();
@@ -63,12 +64,22 @@ async function main(): Promise<void> {
         break;
       }
       case 'create-admin': {
-        const [email, firstName, lastName] = process.argv.slice(3);
-        if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !firstName || !lastName) {
-          throw new Error('Usage: db create-admin <email> <first name> <last name>');
+        const [rawEmployeeId, email, firstName, lastName] = process.argv.slice(3);
+        const employeeId = normalizeEmployeeId(rawEmployeeId ?? '');
+        if (
+          !EMPLOYEE_ID_PATTERN.test(employeeId) ||
+          !email ||
+          !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ||
+          !firstName ||
+          !lastName
+        ) {
+          throw new Error('Usage: db create-admin <employee id> <email> <first name> <last name>');
         }
         if (await db('users').where({ email: email.toLowerCase() }).first('id')) {
           throw new Error(`A user with email ${email} already exists`);
+        }
+        if (await db('users').where({ employee_id: employeeId }).first('id')) {
+          throw new Error(`A user with Employee ID ${employeeId} already exists`);
         }
         const role = await db('roles').where({ code: 'super_admin' }).first<{ id: number } | undefined>('id');
         if (!role) throw new Error('Roles are missing. Run the seed first: db seed');
@@ -77,6 +88,7 @@ async function main(): Promise<void> {
         await db.transaction(async (trx) => {
           const [userId] = await trx('users').insert({
             uuid: randomUUID(),
+            employee_id: employeeId,
             email: email.toLowerCase(),
             password_hash: await hashPassword(temporaryPassword),
             first_name: firstName,
@@ -96,8 +108,9 @@ async function main(): Promise<void> {
           [
             '',
             `Super Administrator created: ${email}`,
+            `Employee ID (sign-in name): ${employeeId}`,
             `Temporary password (shown once): ${temporaryPassword}`,
-            'Sign in, then change the password and set up two-step verification when prompted.',
+            'Sign in with the Employee ID, then change the password and set up two-step verification when prompted.',
             '',
             '',
           ].join('\n'),

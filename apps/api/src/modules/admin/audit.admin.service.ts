@@ -31,7 +31,8 @@ export interface AuditEntryDto {
 
 export interface LoginFilter {
   failed?: boolean;
-  email?: string;
+  /** Part of the typed Employee ID, or of the account's email. */
+  account?: string;
   from?: Date;
   to?: Date;
   before?: number;
@@ -40,7 +41,8 @@ export interface LoginFilter {
 
 export interface LoginEntryDto {
   id: number;
-  email: string;
+  /** What was typed at sign-in (the Employee ID). */
+  identifier: string;
   user: { uuid: string; displayName: string } | null;
   success: boolean;
   failureReason: string | null;
@@ -181,7 +183,10 @@ export class AuditAdminService {
       .orderBy('h.id', 'desc')
       .limit(f.limit + 1);
     if (f.failed !== undefined) q.where('h.success', f.failed ? 0 : 1);
-    if (f.email) q.where('h.email_attempted', 'like', `%${likeEscape(f.email.toLowerCase())}%`);
+    if (f.account) {
+      const term = `%${likeEscape(f.account.trim())}%`;
+      q.where((w) => w.where('h.identifier_attempted', 'like', term).orWhere('u.email', 'like', term));
+    }
     if (f.from) q.where('h.created_at', '>=', f.from);
     if (f.to) q.where('h.created_at', '<', f.to);
     if (f.before) q.where('h.id', '<', f.before);
@@ -190,7 +195,7 @@ export class AuditAdminService {
       q.select<
         {
           id: number;
-          email_attempted: string;
+          identifier_attempted: string;
           success: number;
           failure_reason: string | null;
           mfa_used: number;
@@ -203,7 +208,7 @@ export class AuditAdminService {
         }[]
       >(
         'h.id',
-        'h.email_attempted',
+        'h.identifier_attempted',
         'h.success',
         'h.failure_reason',
         'h.mfa_used',
@@ -229,7 +234,7 @@ export class AuditAdminService {
     ]);
     const items = rows.slice(0, f.limit).map((r) => ({
       id: Number(r.id),
-      email: r.email_attempted,
+      identifier: r.identifier_attempted,
       user: r.u_uuid ? { uuid: r.u_uuid, displayName: `${r.first_name} ${r.last_name}` } : null,
       success: Boolean(r.success),
       failureReason: r.failure_reason,

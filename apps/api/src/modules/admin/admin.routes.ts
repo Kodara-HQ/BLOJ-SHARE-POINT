@@ -46,7 +46,7 @@ const schemas = {
   logins: {
     query: z.object({
       failed: z.enum(['true', 'false']).optional(),
-      email: z.string().trim().max(254).optional(),
+      account: z.string().trim().max(254).optional(),
       from: date.optional(),
       to: date.optional(),
       before: cursor,

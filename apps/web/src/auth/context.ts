@@ -8,7 +8,7 @@ export type LoginOutcome = { kind: 'signed_in' } | { kind: 'mfa_required'; mfaTo
 export interface AuthContextValue {
   status: Status;
   user: Me | null;
-  login(email: string, password: string): Promise<LoginOutcome>;
+  login(employeeId: string, password: string): Promise<LoginOutcome>;
   verifyMfa(mfaToken: string, input: { code?: string; recoveryCode?: string }): Promise<void>;
   logout(): Promise<void>;
   /** Re-reads the session (new restrictions after a password change or MFA enrolment). */

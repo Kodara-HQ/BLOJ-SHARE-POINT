@@ -17,9 +17,11 @@ export interface AuthRouterOptions {
 
 const email = z.string().trim().toLowerCase().email().max(254);
 const password = z.string().min(1).max(PASSWORD_MAX_LENGTH);
+/** Any text up to the column size: unknown or malformed IDs fail like a wrong password. */
+const employeeId = z.string().trim().min(1).max(64);
 
 const schemas = {
-  login: { body: z.object({ email, password }) },
+  login: { body: z.object({ employeeId, password }) },
   mfaVerify: {
     body: z
       .object({
@@ -74,7 +76,7 @@ export function authRouter(ctx: AppContext, opts: AuthRouterOptions = {}): Route
 
   router.post('/auth/login', loginLimiter, validate(schemas.login), async (req, res) => {
     const { body } = validated<typeof schemas.login>(req);
-    const result = await auth.login(body.email, body.password, requestMeta(req));
+    const result = await auth.login(body.employeeId, body.password, requestMeta(req));
     if (result.kind === 'mfa_required') {
       res.json({ mfaRequired: true, mfaToken: result.mfaToken });
       return;

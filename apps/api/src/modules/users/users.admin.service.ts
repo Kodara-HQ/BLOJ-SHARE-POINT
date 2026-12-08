@@ -1,3 +1,4 @@
+import { normalizeEmployeeId } from '@dmcs/shared';
 import { randomUUID } from 'node:crypto';
 import type { RoleCode } from '@dmcs/shared';
 import type { Knex } from 'knex';
@@ -26,6 +27,8 @@ export interface UserSummaryDto {
 }
 
 export interface UserAdminDto extends UserSummaryDto {
+  /** Sign-in name; only user administrators and the person themself see it. */
+  employeeId: string;
   phone: string | null;
   status: UserStatus;
   roles: { code: RoleCode; name: string; departmentId: number | null }[];
@@ -99,6 +102,7 @@ export class UsersAdminService {
       : [];
     return rows.map((r) => ({
       ...this.summary(r),
+      employeeId: r.employee_id,
       phone: r.phone,
       status: r.status,
       roles: roles
@@ -132,6 +136,7 @@ export class UsersAdminService {
       q.where((w) =>
         w
           .where('u.email', 'like', term)
+          .orWhere((e) => (isAdmin ? e.where('u.employee_id', 'like', term) : e.whereRaw('1 = 0')))
           .orWhere('u.first_name', 'like', term)
           .orWhere('u.last_name', 'like', term)
           .orWhereRaw("CONCAT(u.first_name, ' ', u.last_name) LIKE ?", [term]),
@@ -261,6 +266,7 @@ export class UsersAdminService {
   async create(
     actor: Principal,
     input: {
+      employeeId: string;
       email: string;
       firstName: string;
       lastName: string;
@@ -275,6 +281,8 @@ export class UsersAdminService {
     if (await this.db('users').where({ email }).first('id')) {
       throw conflict('EMAIL_TAKEN', 'A user with this email already exists');
     }
+    const employeeId = normalizeEmployeeId(input.employeeId);
+    await this.assertEmployeeIdFree(employeeId);
     if (
       input.departmentId !== undefined &&
       input.departmentId !== null &&
@@ -289,6 +297,7 @@ export class UsersAdminService {
       const { added } = await this.resolveRoles(actor, input.roles, [], trx);
       const [id] = await trx('users').insert({
         uuid,
+        employee_id: employeeId,
         email,
         password_hash: passwordHash,
         first_name: input.firstName,
@@ -329,10 +338,17 @@ export class UsersAdminService {
     return this.get(uuid);
   }
 
+  private async assertEmployeeIdFree(employeeId: string, exceptUserId?: number): Promise<void> {
+    const q = this.db('users').where({ employee_id: employeeId });
+    if (exceptUserId !== undefined) q.whereNot({ id: exceptUserId });
+    if (await q.first('id')) throw conflict('EMPLOYEE_ID_TAKEN', 'Another user already has this Employee ID');
+  }
+
   async update(
     actor: Principal,
     uuid: string,
     patch: {
+      employeeId?: string;
       email?: string;
       firstName?: string;
       lastName?: string;
@@ -351,6 +367,11 @@ export class UsersAdminService {
         throw conflict('EMAIL_TAKEN', 'A user with this email already exists');
       }
       changes.email = email;
+    }
+    if (patch.employeeId !== undefined && normalizeEmployeeId(patch.employeeId) !== user.employee_id) {
+      const employeeId = normalizeEmployeeId(patch.employeeId);
+      await this.assertEmployeeIdFree(employeeId, user.id);
+      changes.employee_id = employeeId;
     }
     if (patch.firstName !== undefined) changes.first_name = patch.firstName;
     if (patch.lastName !== undefined) changes.last_name = patch.lastName;

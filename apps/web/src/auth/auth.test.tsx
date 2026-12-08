@@ -80,12 +80,12 @@ describe('login', () => {
   it('signs in with a password and continues to the requested page', async () => {
     const calls = mockApi(signedOut, route('POST', '/auth/login', signedIn()));
     const router = renderApp('/login?next=%2Fapprovals');
-    await userEvent.type(await screen.findByLabelText('Email'), 'ama.mensah@example.com');
+    await userEvent.type(await screen.findByLabelText('Employee ID'), ' fin-0042 ');
     await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/approvals'));
     expect(calls.find((c) => c.path === '/api/v1/auth/login')?.body).toEqual({
-      email: 'ama.mensah@example.com',
+      employeeId: ' fin-0042 ',
       password: 'correct horse battery',
     });
   });
@@ -100,7 +100,7 @@ describe('login', () => {
       route('POST', '/auth/mfa/verify', signedIn({ mfaEnabled: true })),
     );
     const router = renderApp('/login');
-    await userEvent.type(await screen.findByLabelText('Email'), 'ama.mensah@example.com');
+    await userEvent.type(await screen.findByLabelText('Employee ID'), ' fin-0042 ');
     await userEvent.type(screen.getByLabelText('Password'), 'correct horse battery');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 
@@ -124,7 +124,7 @@ describe('login', () => {
       }),
     );
     renderApp('/login');
-    await userEvent.type(await screen.findByLabelText('Email'), 'ama.mensah@example.com');
+    await userEvent.type(await screen.findByLabelText('Employee ID'), ' fin-0042 ');
     await userEvent.type(screen.getByLabelText('Password'), 'x');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Try again in 10 minutes');
@@ -135,14 +135,14 @@ describe('login', () => {
       signedOut,
       route('POST', '/auth/login', {
         status: 401,
-        body: { error: { code: 'INVALID_CREDENTIALS', message: 'Incorrect email or password' } },
+        body: { error: { code: 'INVALID_CREDENTIALS', message: 'Employee ID or password is incorrect' } },
       }),
     );
     renderApp('/login');
-    await userEvent.type(await screen.findByLabelText('Email'), 'ama.mensah@example.com');
+    await userEvent.type(await screen.findByLabelText('Employee ID'), ' fin-0042 ');
     await userEvent.type(screen.getByLabelText('Password'), 'wrong');
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Incorrect email or password');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Employee ID or password is incorrect');
   });
 
   it.each([
