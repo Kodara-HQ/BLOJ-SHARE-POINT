@@ -3,6 +3,8 @@ import { EnvError, loadEnv } from './env.js';
 
 const base = {
   DATABASE_URL: 'mysql://app:secret-pw@127.0.0.1:3306/dmcs',
+  JWT_ACCESS_SECRET: 'x'.repeat(40),
+  MFA_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString('base64'),
   STORAGE_ROOT: process.platform === 'win32' ? 'D:\\CompanyWorkspace' : '/srv/dmcs',
 };
 
@@ -35,6 +37,15 @@ describe('loadEnv', () => {
     expect(
       loadEnv({ ...prod, PUBLIC_BASE_URL: 'https://documents.example.com', DB_SSL_CA: ca }).DB_SSL_CA,
     ).toBe(ca);
+  });
+
+  it('treats empty optional values as unset and validates auth secrets', () => {
+    const env = loadEnv({ ...base, SMTP_HOST: '', DB_SSL_CA: '' });
+    expect(env.SMTP_HOST).toBeUndefined();
+    expect(env.DB_SSL_CA).toBeUndefined();
+    expect(env.SMTP_SECURE).toBe(false);
+    expect(() => loadEnv({ ...base, JWT_ACCESS_SECRET: 'short' })).toThrow(/JWT_ACCESS_SECRET/);
+    expect(() => loadEnv({ ...base, MFA_ENCRYPTION_KEY: 'abc' })).toThrow(/MFA_ENCRYPTION_KEY/);
   });
 
   it('rejects non-mysql URLs and never echoes secret values', () => {

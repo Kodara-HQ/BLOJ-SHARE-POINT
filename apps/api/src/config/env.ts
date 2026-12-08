@@ -6,6 +6,10 @@ const mysqlUrl = z
   .url()
   .refine((v) => v.startsWith('mysql://'), 'must be a mysql:// URL');
 
+/** Treats empty strings (e.g. `SMTP_HOST=` in .env) as "not set". */
+const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
+const optionalString = z.preprocess(emptyToUndefined, z.string().optional());
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -17,10 +21,32 @@ const envSchema = z
     MIGRATION_DATABASE_URL: mysqlUrl.optional(),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
     /** MySQL's CA certificate (ca.pem in the MySQL data directory). Enables verified TLS to the database. */
-    DB_SSL_CA: z
+    DB_SSL_CA: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .refine((p) => path.isAbsolute(p), 'must be an absolute path')
+        .optional(),
+    ),
+    APP_NAME: z.string().min(1).default('Company Documents'),
+
+    // Authentication
+    JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
+    MFA_ENCRYPTION_KEY: z
       .string()
-      .refine((p) => path.isAbsolute(p), 'must be an absolute path')
-      .optional(),
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 random bytes, base64-encoded'),
+
+    // Email (password reset, notifications)
+    SMTP_HOST: optionalString,
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+    SMTP_SECURE: z
+      .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('false'))
+      .transform((v) => v === 'true'),
+    SMTP_USER: optionalString,
+    SMTP_PASS: optionalString,
+    MAIL_FROM: z.string().min(3).default('Company Documents <no-reply@localhost>'),
+
     STORAGE_ROOT: z
       .string()
       .min(1)

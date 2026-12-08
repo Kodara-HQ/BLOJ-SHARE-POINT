@@ -5,6 +5,7 @@ import * as m0003 from './0003_library.js';
 import * as m0004 from './0004_access_collaboration.js';
 import * as m0005 from './0005_approvals.js';
 import * as m0006 from './0006_operations.js';
+import * as m0007 from './0007_auth_mfa.js';
 
 interface Migration {
   up(knex: Knex): Promise<void>;
@@ -23,6 +24,7 @@ export const MIGRATIONS: ReadonlyArray<readonly [name: string, migration: Migrat
   ['0004_access_collaboration', m0004],
   ['0005_approvals', m0005],
   ['0006_operations', m0006],
+  ['0007_auth_mfa', m0007],
 ];
 
 export const migrationSource: Knex.MigrationSource<string> = {

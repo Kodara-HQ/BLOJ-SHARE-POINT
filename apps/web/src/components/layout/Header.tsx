@@ -1,5 +1,6 @@
-import { Bell, CircleHelp, Menu, Search, UserRound } from 'lucide-react';
+import { Bell, CircleHelp, Menu, Search } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { AccountMenu } from './AccountMenu';
 
 interface HeaderProps {
   onOpenSidebar: () => void;
@@ -67,13 +68,7 @@ export function Header({ onOpenSidebar }: HeaderProps) {
         >
           <Bell className="size-5" aria-hidden />
         </button>
-        <button
-          type="button"
-          className="ml-1 flex size-8 items-center justify-center rounded-full bg-slate-200 text-slate-600 hover:bg-slate-300"
-          aria-label="Account menu"
-        >
-          <UserRound className="size-4" aria-hidden />
-        </button>
+        <AccountMenu />
       </div>
     </header>
   );

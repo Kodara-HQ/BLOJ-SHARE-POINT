@@ -2,9 +2,12 @@ import { DEFAULT_DEPARTMENTS } from '@dmcs/shared';
 import { createApp } from './app.js';
 import { loadEnv } from './config/env.js';
 import { loadDotEnv } from './config/loadDotEnv.js';
+import { createContext } from './context.js';
 import { createDb } from './db/knex.js';
 import { createLogger } from './lib/logger.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { checkStorageWritable, ensureStorageLayout } from './modules/storage/paths.js';
+import { meRouter } from './modules/users/me.routes.js';
 import { APP_VERSION } from './version.js';
 
 async function main(): Promise<void> {
@@ -12,6 +15,8 @@ async function main(): Promise<void> {
   const env = loadEnv();
   const logger = createLogger(env.LOG_LEVEL);
   const db = createDb(env.DATABASE_URL, { poolMax: env.DB_POOL_MAX, sslCaPath: env.DB_SSL_CA, logger });
+
+  const ctx = createContext(env, db, logger);
 
   await ensureStorageLayout(
     env.STORAGE_ROOT,
@@ -22,6 +27,7 @@ async function main(): Promise<void> {
     env,
     logger,
     version: APP_VERSION,
+    routers: [authRouter(ctx), meRouter(ctx)],
     readinessChecks: {
       database: async () => {
         await db.raw('SELECT 1');

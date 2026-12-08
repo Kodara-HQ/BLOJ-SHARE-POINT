@@ -6,11 +6,12 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 
 ## Status
 
-| Phase              | State                                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| 0 — Design         | ✅ Done                                                                                                |
-| 1 — Foundation     | 🟡 Built and tested. Gate pending: migrations still need a run on MySQL 8 (CI does this on every push) |
-| 2 — Authentication | Next                                                                                                   |
+| Phase              | State                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| 0 — Design         | ✅ Done                                                                                                     |
+| 1 — Foundation     | ✅ Done (CI green on MySQL 8.4)                                                                             |
+| 2 — Authentication | ✅ Built and tested: sign-in, MFA (TOTP + recovery codes), sessions, password reset, account security pages |
+| 3 — Org & RBAC     | Next                                                                                                        |
 
 ## Getting started (development)
 
@@ -18,9 +19,10 @@ Requirements: Node.js 22 LTS or newer, and MySQL 8.0/8.4 (MariaDB is **not** com
 
 ```powershell
 npm install
-Copy-Item apps/api/.env.example apps/api/.env   # then edit DATABASE_URL, STORAGE_ROOT
+Copy-Item apps/api/.env.example apps/api/.env   # then set DATABASE_URL, STORAGE_ROOT, JWT_ACCESS_SECRET, MFA_ENCRYPTION_KEY
 npm run db:migrate
 npm run db:seed
+npm run user:create-admin -w @dmcs/api -- you@company.com First Last   # prints a one-time password
 npm run dev                                     # API on :4000, web on http://localhost:5173
 ```
 

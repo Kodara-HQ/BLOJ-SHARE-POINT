@@ -1,17 +1,21 @@
+import { randomUUID } from 'node:crypto';
 import { loadEnv } from '../config/env.js';
 import { loadDotEnv } from '../config/loadDotEnv.js';
+import { randomToken } from '../lib/crypto.js';
 import { createLogger } from '../lib/logger.js';
+import { hashPassword } from '../modules/auth/passwords.js';
 import { createDb } from './knex.js';
 import { migrationConfig } from './migrator.js';
 import { seedReferenceData } from './seeds/referenceData.js';
 
-const commands = ['latest', 'rollback', 'rollback-all', 'status', 'seed'] as const;
+const commands = ['latest', 'rollback', 'rollback-all', 'status', 'seed', 'create-admin'] as const;
 type Command = (typeof commands)[number];
 
 async function main(): Promise<void> {
   const command = process.argv[2] as Command | undefined;
   if (!command || !commands.includes(command)) {
-    throw new Error(`Usage: db <${commands.join('|')}>`);
+    throw new Error(`Usage: db <${commands.join('|')}>
+       db create-admin <email> <first name> <last name>`);
   }
   loadDotEnv();
   const env = loadEnv();
@@ -53,6 +57,48 @@ async function main(): Promise<void> {
         logger.info(
           { applied: done.map((m) => m.name), pending: pending.map((m) => m.file) },
           'Migration status',
+        );
+        break;
+      }
+      case 'create-admin': {
+        const [email, firstName, lastName] = process.argv.slice(3);
+        if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !firstName || !lastName) {
+          throw new Error('Usage: db create-admin <email> <first name> <last name>');
+        }
+        if (await db('users').where({ email: email.toLowerCase() }).first('id')) {
+          throw new Error(`A user with email ${email} already exists`);
+        }
+        const role = await db('roles').where({ code: 'super_admin' }).first<{ id: number } | undefined>('id');
+        if (!role) throw new Error('Roles are missing. Run the seed first: db seed');
+        // One-time password; the user must change it (and enrol MFA) at first sign-in.
+        const temporaryPassword = randomToken(15);
+        await db.transaction(async (trx) => {
+          const [userId] = await trx('users').insert({
+            uuid: randomUUID(),
+            email: email.toLowerCase(),
+            password_hash: await hashPassword(temporaryPassword),
+            first_name: firstName,
+            last_name: lastName,
+            status: 'active',
+            must_change_password: 1,
+          });
+          await trx('user_roles').insert({ user_id: userId, role_id: role.id });
+          await trx('activity_logs').insert({
+            action: 'user.bootstrap_admin_created',
+            entity_type: 'user',
+            entity_id: userId,
+            entity_label: email,
+          });
+        });
+        process.stdout.write(
+          [
+            '',
+            `Super Administrator created: ${email}`,
+            `Temporary password (shown once): ${temporaryPassword}`,
+            'Sign in, then change the password and set up two-step verification when prompted.',
+            '',
+            '',
+          ].join('\n'),
         );
         break;
       }
