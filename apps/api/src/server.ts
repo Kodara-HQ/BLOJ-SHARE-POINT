@@ -11,6 +11,7 @@ import { meRouter } from './modules/users/me.routes.js';
 import { usersAdminRouter } from './modules/users/users.admin.routes.js';
 import { orgRouter } from './modules/org/org.routes.js';
 import { libraryRouter } from './modules/library/library.routes.js';
+import { sharingRouter } from './modules/sharing/sharing.routes.js';
 import { APP_VERSION } from './version.js';
 
 async function main(): Promise<void> {
@@ -32,7 +33,14 @@ async function main(): Promise<void> {
     env,
     logger,
     version: APP_VERSION,
-    routers: [authRouter(ctx), meRouter(ctx), usersAdminRouter(ctx), orgRouter(ctx), libraryRouter(ctx)],
+    routers: [
+      authRouter(ctx),
+      meRouter(ctx),
+      usersAdminRouter(ctx),
+      orgRouter(ctx),
+      libraryRouter(ctx),
+      sharingRouter(ctx),
+    ],
     readinessChecks: {
       database: async () => {
         await db.raw('SELECT 1');

@@ -24,7 +24,9 @@ import {
   RecycleBinPage,
   SearchPage,
 } from './pages/library/LibraryPages';
+import { SharedByMePage, SharedWithMePage } from './pages/library/SharingPages';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { PublicLinkPage } from './pages/public/PublicLinkPage';
 import { SectionPage } from './pages/SectionPage';
 
 const tab = (path: string, page: React.ReactNode) => <RequireAdminTab tab={path}>{page}</RequireAdminTab>;
@@ -37,6 +39,8 @@ export const routes: RouteObject[] = [
       { path: 'forgot-password', element: <ForgotPasswordPage /> },
     ],
   },
+  // External share links: no account needed (the API refuses them unless external sharing is on).
+  { path: 's/:token', element: <PublicLinkPage /> },
   // Reachable signed in or out: a reset link may be opened in a browser that has another session.
   { path: 'reset-password', element: <ResetPasswordPage /> },
   {
@@ -62,6 +66,8 @@ export const routes: RouteObject[] = [
           { path: 'favourites', element: <FavouritesPage /> },
           { path: 'recycle-bin', element: <RecycleBinPage /> },
           { path: 'search', element: <SearchPage /> },
+          { path: 'shared-with-me', element: <SharedWithMePage /> },
+          { path: 'shared-by-me', element: <SharedByMePage /> },
           { path: 'account/profile', element: <ProfilePage /> },
           { path: 'account/security', element: <SecurityPage /> },
           {
@@ -79,7 +85,7 @@ export const routes: RouteObject[] = [
             ],
           },
           // Sections whose phase hasn't been built yet show a placeholder.
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 4).map((item) => ({
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 5).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

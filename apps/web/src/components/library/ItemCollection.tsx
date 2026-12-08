@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { ArrowDown, ArrowUp, Folder, Lock, ShieldAlert, Star } from 'lucide-react';
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatBytes, formatDate, type LibraryItem, type SortKey } from '../../api/library';
 import { FileIcon } from './FileIcon';
@@ -17,6 +17,8 @@ interface Props {
   showLocation?: boolean;
   /** Called when files are dropped onto a folder row/card. */
   onDropFiles?: (folderUuid: string, files: FileList) => void;
+  /** One more column in list view (e.g. who shared an item). */
+  extraColumn?: { header: string; render: (item: LibraryItem) => ReactNode };
 }
 
 function ItemName({ item, onAction }: { item: LibraryItem; onAction: Props['onAction'] }) {
@@ -60,7 +62,15 @@ function location(item: LibraryItem): string {
 }
 
 /** Folders and documents as a sortable table or a card grid (docs/06 "List view" / "Grid view"). */
-export function ItemCollection({ items, view, onAction, sort, showLocation, onDropFiles }: Props) {
+export function ItemCollection({
+  items,
+  view,
+  onAction,
+  sort,
+  showLocation,
+  onDropFiles,
+  extraColumn,
+}: Props) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
 
@@ -189,6 +199,7 @@ export function ItemCollection({ items, view, onAction, sort, showLocation, onDr
             {header('name', 'Name', 'w-full')}
             {header('owner', 'Owner', 'hidden md:table-cell')}
             {showLocation && header(null, 'Location', 'hidden md:table-cell')}
+            {extraColumn && header(null, extraColumn.header, 'hidden sm:table-cell')}
             {header('size', 'Size', 'hidden md:table-cell')}
             {header('modifiedAt', 'Last modified', 'whitespace-nowrap')}
             <th scope="col" className="px-3 py-2">
@@ -228,6 +239,9 @@ export function ItemCollection({ items, view, onAction, sort, showLocation, onDr
                 <td className="hidden px-3 py-2 whitespace-nowrap text-slate-600 md:table-cell">
                   {location(item)}
                 </td>
+              )}
+              {extraColumn && (
+                <td className="hidden px-3 py-2 text-slate-600 sm:table-cell">{extraColumn.render(item)}</td>
               )}
               <td className="hidden px-3 py-2 whitespace-nowrap text-slate-600 md:table-cell">
                 {item.kind === 'document' ? formatBytes(item.sizeBytes) : '—'}

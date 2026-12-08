@@ -128,9 +128,12 @@ export function contentDisposition(kind: 'inline' | 'attachment', filename: stri
   return `${kind}; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
-type Opened = Awaited<ReturnType<DocumentsService['open']>>;
+type Opened = Pick<
+  Awaited<ReturnType<DocumentsService['open']>>,
+  'name' | 'mimeType' | 'sizeBytes' | 'extension' | 'stream'
+>;
 
-async function sendFile(res: Response, file: Opened, inline: boolean): Promise<void> {
+export async function sendFile(res: Response, file: Opened, inline: boolean): Promise<void> {
   const kind = fileTypeFor(file.extension)?.kind;
   res.setHeader('Content-Type', kind === 'text' ? `${file.mimeType}; charset=utf-8` : file.mimeType);
   res.setHeader('Content-Length', String(file.sizeBytes));

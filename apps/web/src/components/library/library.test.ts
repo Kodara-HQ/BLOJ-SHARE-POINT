@@ -56,6 +56,17 @@ describe('availableActions', () => {
     expect(actions(root)).toEqual(['open', 'favourite']);
   });
 
+  it('offers Share and Manage access only with those permissions', () => {
+    expect(actions(doc(['document.view', 'document.share']))).toContain('share');
+    expect(actions(doc(['document.view', 'document.share']))).not.toContain('access');
+    expect(actions(doc(['document.view', 'document.manage_permissions']))).toEqual([
+      'preview',
+      'access',
+      'favourite',
+      'details',
+    ]);
+  });
+
   it('does not offer preview for office files', () => {
     expect(actions(doc(['document.view'], { fileKind: 'word' } as never))).not.toContain('preview');
   });

@@ -2,9 +2,11 @@ import clsx from 'clsx';
 import {
   ChevronRight,
   FolderPlus,
+  KeyRound,
   LayoutGrid,
   List,
   Lock,
+  Share2,
   ShieldAlert,
   Star,
   Upload,
@@ -176,6 +178,16 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
             </button>
           )}
         </div>
+        {f && can(f, 'document.share') && (
+          <Button variant="secondary" onClick={() => actions.run('share', f)}>
+            <Share2 className="size-4" aria-hidden /> Share
+          </Button>
+        )}
+        {f && can(f, 'document.manage_permissions') && (
+          <Button variant="ghost" onClick={() => actions.run('access', f)} aria-label="Manage access">
+            <KeyRound className="size-4" aria-hidden />
+          </Button>
+        )}
         {canUpload && (
           <>
             <Button variant="secondary" onClick={() => setNewFolder(true)}>

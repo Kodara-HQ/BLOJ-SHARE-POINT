@@ -115,6 +115,13 @@ requestId → pino-http logger → helmet(CSP) → cors(own origin only) → rat
 | DELETE | `/shares/:id` | Revoke |
 | POST | `/external-links` · DELETE `/external-links/:id` | 403 `EXTERNAL_SHARING_DISABLED` unless enabled |
 | GET | `/public/links/:token` | Public route, used only if external sharing is enabled. Rate-limited, optional password |
+| POST | `/public/links/:token/file` | Public. `{password?, inline?}` → the file. The password goes in the body, never in the URL. Downloads count against `maxDownloads` |
+| PUT | `/folders/:uuid/inheritance` | `{inherit, copyInherited = true}`. Needs `manage_permissions`; not on library roots |
+| GET | `/documents/:uuid/external-links` | Active links (tokens are never returned again) |
+| GET | `/sharing/settings` | `{externalSharingEnabled, canCreateExternalLinks}` for the UI |
+| GET | `/views/shared-with-me` · `/views/shared-by-me` | Items shared with me (not my own), and my unrevoked shares grouped by item |
+
+Principals are written as `{type: 'user', uuid}`, `{type: 'department' \| 'group', id}` or, for ACL entries only, `{type: 'role', code}`. Recipient notifications (marked above) arrive in Phase 8.
 
 ### 3.7 ONLYOFFICE
 | Method | Path | Auth | Notes |

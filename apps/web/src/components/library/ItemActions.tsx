@@ -8,7 +8,9 @@ import {
   FolderOpen,
   Info,
   MoreHorizontal,
+  KeyRound,
   Pencil,
+  Share2,
   Star,
   Trash2,
   type LucideIcon,
@@ -34,10 +36,22 @@ import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Field } from '../ui/Field';
 import { Skeleton } from '../ui/Skeleton';
+import { ManageAccessDialog } from '../sharing/ManageAccessDialog';
+import { ShareDialog } from '../sharing/ShareDialog';
 import { DetailsPanel } from './DetailsPanel';
 
 export type ItemAction =
-  'open' | 'preview' | 'download' | 'rename' | 'move' | 'copy' | 'favourite' | 'details' | 'delete';
+  | 'open'
+  | 'preview'
+  | 'download'
+  | 'share'
+  | 'access'
+  | 'rename'
+  | 'move'
+  | 'copy'
+  | 'favourite'
+  | 'details'
+  | 'delete';
 
 interface MenuEntry {
   action: ItemAction;
@@ -55,6 +69,9 @@ export function availableActions(item: LibraryItem): MenuEntry[] {
   if (item.kind === 'document' && can(item, 'document.download')) {
     entries.push({ action: 'download', label: 'Download', icon: Download });
   }
+  if (can(item, 'document.share')) entries.push({ action: 'share', label: 'Share…', icon: Share2 });
+  if (can(item, 'document.manage_permissions'))
+    entries.push({ action: 'access', label: 'Manage access', icon: KeyRound });
   const root = item.kind === 'folder' && item.isRoot;
   if (!root && can(item, 'document.rename'))
     entries.push({ action: 'rename', label: 'Rename', icon: Pencil });
@@ -501,6 +518,8 @@ export function useItemActions() {
           <Alert tone="error">{error}</Alert>
         </div>
       )}
+      {dialog?.action === 'share' && <ShareDialog item={dialog.item} onClose={close} />}
+      {dialog?.action === 'access' && <ManageAccessDialog item={dialog.item} onClose={close} />}
       {dialog?.action === 'rename' && <RenameDialog item={dialog.item} onClose={close} />}
       {dialog?.action === 'delete' && <DeleteDialog item={dialog.item} onClose={close} />}
       {(dialog?.action === 'move' || dialog?.action === 'copy') && (

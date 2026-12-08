@@ -92,6 +92,7 @@ export const apiGet = <T>(path: string, opts?: Omit<RequestOptions, 'body'>) =>
 export const apiPost = <T>(path: string, body?: unknown, opts?: RequestOptions) =>
   apiRequest<T>('POST', path, { ...opts, body });
 export const apiPatch = <T>(path: string, body?: unknown) => apiRequest<T>('PATCH', path, { body });
+export const apiPut = <T>(path: string, body?: unknown) => apiRequest<T>('PUT', path, { body });
 export const apiDelete = <T>(path: string, body?: unknown) => apiRequest<T>('DELETE', path, { body });
 
 /** Human-readable message for any thrown error. */
