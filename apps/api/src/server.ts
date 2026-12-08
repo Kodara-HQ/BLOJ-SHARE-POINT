@@ -5,6 +5,10 @@ import { loadDotEnv } from './config/loadDotEnv.js';
 import { createContext } from './context.js';
 import { createDb } from './db/knex.js';
 import { createLogger } from './lib/logger.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
+import { applyRetentionPolicies } from './modules/admin/retention.service.js';
+import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
+import { cleanTemporaryFiles, purgeRecycleBin } from './modules/jobs/maintenance.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { checkStorageWritable, ensureStorageLayout } from './modules/storage/paths.js';
 import { meRouter } from './modules/users/me.routes.js';
@@ -57,6 +61,8 @@ async function main(): Promise<void> {
       onlyofficeRouter(ctx, onlyoffice),
       approvalsRouter(ctx),
       notificationsRouter(ctx),
+      dashboardRouter(ctx),
+      adminRouter(ctx),
     ],
     readinessChecks: {
       database: async () => {
@@ -76,6 +82,9 @@ async function main(): Promise<void> {
     [
       { name: 'notification-emails', everyMs: 60_000, run: () => sendNotificationEmails(ctx) },
       { name: 'approval-reminders', everyMs: 5 * 60_000, run: () => remindOverdueApprovals(ctx) },
+      { name: 'retention-policies', everyMs: 60 * 60_000, run: () => applyRetentionPolicies(ctx) },
+      { name: 'recycle-bin-purge', everyMs: 60 * 60_000, run: () => purgeRecycleBin(ctx) },
+      { name: 'temporary-cleanup', everyMs: 60 * 60_000, run: () => cleanTemporaryFiles(ctx) },
     ],
     logger,
   );

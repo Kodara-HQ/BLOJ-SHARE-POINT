@@ -16,6 +16,10 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ApprovalDetailPage, ApprovalsPage } from './pages/approvals/ApprovalsPages';
 import { WorkflowsPage } from './pages/admin/WorkflowsPage';
+import { ActivityLogPage, LoginHistoryPage } from './pages/admin/AuditPages';
+import { BackupsPage, OverviewPage } from './pages/admin/OperationsPages';
+import { RetentionPage } from './pages/admin/RetentionPage';
+import { SettingsPage } from './pages/admin/SettingsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { EditorPage } from './pages/editor/EditorPage';
 import {
@@ -94,10 +98,16 @@ export const routes: RouteObject[] = [
               { path: 'groups/:id', element: tab('/admin/groups', <GroupDetailPage />) },
               { path: 'roles', element: tab('/admin/roles', <RolesPage />) },
               { path: 'workflows', element: tab('/admin/workflows', <WorkflowsPage />) },
+              { path: 'overview', element: tab('/admin/overview', <OverviewPage />) },
+              { path: 'retention', element: tab('/admin/retention', <RetentionPage />) },
+              { path: 'activity', element: tab('/admin/activity', <ActivityLogPage />) },
+              { path: 'login-history', element: tab('/admin/login-history', <LoginHistoryPage />) },
+              { path: 'backups', element: tab('/admin/backups', <BackupsPage />) },
+              { path: 'settings', element: tab('/admin/settings', <SettingsPage />) },
             ],
           },
           // Sections whose phase hasn't been built yet show a placeholder.
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 8).map((item) => ({
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 9).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

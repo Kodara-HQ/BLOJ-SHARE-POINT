@@ -153,7 +153,7 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 ### 3.9 Dashboard, notifications, activity
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/dashboard` | Totals (docs, folders, storage) scoped to what I can see, recent uploads/modified, shared with me, my dept, pending approvals count, recent activity, active collaborators |
+| GET | `/dashboard` | Totals (docs, folders other than library roots, current-version storage) over exactly what the caller can see, the primary department's quota use, recent uploads/modified, shared with me, my department (members, latest documents), approvals waiting for me, recent document activity (30 days, sensitive actions hidden), people editing right now (presence seen in the last 5 minutes) |
 | GET | `/notifications?unread=&category=&before=&limit=` | Newest first, 30 per page; `nextCursor` for the next page. Categories: approvals, sharing, permissions, documents |
 | GET | `/notifications/count` | `{unread}` |
 | POST | `/notifications/read` `{ids}` or `{all: true}` | Only the caller's own notifications |
@@ -163,12 +163,14 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 ### 3.10 Admin — `/admin`
 | Method | Path | Notes |
 |---|---|---|
-| GET | `/admin/overview` | Users, storage by department, uploads/day, active sessions, DS health, ClamAV status, last backup |
-| GET | `/admin/audit?actor=&action=&from=&to=&department=` | CSV export available |
-| GET | `/admin/login-history?failed=true` | Failed-login monitoring |
-| GET/PUT | `/admin/settings` | Super Admin. Secrets are never returned |
-| GET/POST/PATCH | `/admin/retention-policies` | |
-| GET | `/admin/backups` | `backup_runs` history |
+| GET | `/admin/overview` | `admin.storage.view`. Users by status, storage per library (live documents, Recycle Bin, current and all-version bytes, quota), uploads per day (14 days, UTC), signed-in sessions, failed sign-ins (24 h), DS and ClamAV health, latest run of each backup job (needs `admin.backups.view`) |
+| GET | `/admin/audit?actor=&action=&entityType=&from=&to=&department=&before=&limit=` | `admin.audit.view`. `action` is a prefix (`document.`). Department-scoped holders see only rows of their departments; asking for another department is 403 |
+| GET | `/admin/audit/export?…same filters` | CSV (UTF-8 with BOM, up to 10 000 rows). Cells that start like a formula are prefixed with `'`. The export itself is audited (`audit.exported`) |
+| GET | `/admin/login-history?failed=&email=&from=&to=&before=&limit=` | `admin.audit.view`. Includes `summary.failed24h` and the top 5 source addresses. Department scope: only users of those departments (unknown emails are company-wide only) |
+| GET/PUT | `/admin/settings` | `admin.settings.manage` (Super Admin). PUT takes only the keys to change; each is range-checked, `mfa_required_roles` must keep `super_admin`. Changes are audited with before/after. Server configuration is reported as on/off only; secrets are never returned |
+| GET/POST | `/admin/retention-policies` | `admin.retention.manage`. Each policy reports `matchingDocuments`, what it would act on now |
+| PATCH | `/admin/retention-policies/:id` | Partial update, including `isActive` |
+| GET | `/admin/backups?job=&status=&before=&limit=` | `admin.backups.view`. `backup_runs` history plus the latest run of each job |
 | GET | `/health` | Public liveness (`ok`). `/health/ready` (internal) checks DB, storage, ClamAV, DS |
 
 ## 4. Real-time (Socket.IO)

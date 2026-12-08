@@ -156,7 +156,7 @@ describe('administration', () => {
     const tabs = within(screen.getByRole('navigation', { name: 'Administration' }))
       .getAllByRole('link')
       .map((a) => a.textContent);
-    expect(tabs).toEqual(['Departments', 'Groups']);
+    expect(tabs).toEqual(['Departments', 'Groups', 'Activity log', 'Login history']);
     expect(await screen.findByText('Finance')).toBeInTheDocument();
     expect(screen.queryByText('Human Resources')).not.toBeInTheDocument();
     // Direct links to tabs they can't use bounce back.

@@ -30,7 +30,7 @@ import { ErrorState } from '../ui/ErrorState';
 import { SelectField } from '../ui/SelectField';
 import { Skeleton } from '../ui/Skeleton';
 import { FileIcon } from './FileIcon';
-import { useActivity, type ActivityEntry } from '../../api/notifications';
+import { describeActivity, useActivity } from '../../api/notifications';
 import { useDocumentLive } from '../../realtime/useDocumentLive';
 
 const TAB_LABEL = {
@@ -362,61 +362,6 @@ function ApprovalsTab({ doc }: { doc: DocumentItem }) {
 }
 
 /** Plain-language line for one audit entry. */
-function describeActivity(e: ActivityEntry): string {
-  const d = e.details ?? {};
-  const v = typeof d.versionNumber === 'number' ? ` (v${d.versionNumber})` : '';
-  const who = (x: unknown) =>
-    x && typeof x === 'object' && 'name' in x ? String((x as { name: unknown }).name) : 'someone';
-  switch (e.action) {
-    case 'document.uploaded':
-      return 'uploaded the document';
-    case 'document.created':
-      return 'created the document';
-    case 'document.version_uploaded':
-      return `uploaded a new version${v}`;
-    case 'document.edited_online':
-      return `saved changes in the editor${v}`;
-    case 'document.version_restored':
-      return `restored an earlier version${v}`;
-    case 'document.renamed':
-      return 'renamed it';
-    case 'document.updated':
-      return 'updated its details';
-    case 'document.moved':
-      return 'moved it';
-    case 'document.copied':
-      return 'made a copy';
-    case 'document.deleted':
-      return 'moved it to the Recycle Bin';
-    case 'document.restored':
-      return 'restored it from the Recycle Bin';
-    case 'document.downloaded':
-      return `downloaded it${v}`;
-    case 'document.editor_opened':
-      return 'opened it in the editor';
-    case 'share.created':
-      return `shared it with ${who(d.recipient)}`;
-    case 'share.changed':
-      return 'changed a share';
-    case 'share.revoked':
-      return 'stopped a share';
-    case 'permission.granted':
-      return `gave ${who(d.principal)} access`;
-    case 'permission.changed':
-      return 'changed someone’s access';
-    case 'permission.revoked':
-      return 'removed someone’s access';
-    case 'external_link.created':
-      return 'created an external link';
-    case 'external_link.revoked':
-      return 'revoked an external link';
-    case 'external_link.viewed':
-    case 'external_link.downloaded':
-      return 'was opened through an external link';
-    default:
-      return e.action.replace(/^[a-z]+./, '').replace(/_/g, ' ');
-  }
-}
 
 function ActivityTab({ doc }: { doc: DocumentItem }) {
   const activity = useActivity('document', doc.uuid);

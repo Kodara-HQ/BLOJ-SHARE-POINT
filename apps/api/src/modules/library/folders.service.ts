@@ -52,14 +52,19 @@ export class FoldersService extends LibraryBase {
   // -------------------------------------------------------------------------
 
   /** Owner of shared (company/department) roots: the longest-standing active Super Administrator. */
-  private async systemOwnerId(fallback: number): Promise<number> {
+  /**
+   * Owner of the company and department library roots: the first active Super Administrator.
+   * Never the caller: the owner rule would give whoever opened the app first full rights over
+   * every department's library.
+   */
+  private async systemOwnerId(): Promise<number | null> {
     const row = await this.db('users as u')
       .join('user_roles as ur', 'ur.user_id', 'u.id')
       .join('roles as r', 'r.id', 'ur.role_id')
       .where({ 'r.code': 'super_admin', 'u.status': 'active' })
       .orderBy('u.id')
       .first<{ id: number } | undefined>('u.id');
-    return row?.id ?? fallback;
+    return row?.id ?? null;
   }
 
   private async ensureRoot(
@@ -102,7 +107,11 @@ export class FoldersService extends LibraryBase {
       .select<{ id: number; name: string }[]>('id', 'name');
     const missingDepartments = departments.filter((d) => !existing.has(`department:${d.id}`));
     if (!existing.has('company') || missingDepartments.length) {
-      const owner = await this.systemOwnerId(userId);
+      const owner = await this.systemOwnerId();
+      if (owner === null) {
+        this.ctx.logger.warn('No active Super Administrator: shared library roots are not created yet');
+        return;
+      }
       if (!existing.has('company')) await this.ensureRoot('company', COMPANY_ROOT_NAME, owner, null);
       for (const d of missingDepartments) await this.ensureRoot('department', d.name, owner, d.id);
     }

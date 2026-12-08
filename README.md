@@ -17,7 +17,8 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 | 6 — ONLYOFFICE & versions | ✅ Built and tested against a simulated Document Server: editor, save callbacks, presence, force-save, new blank files. Real co-editing check pending on the server |
 | 7 — Approvals             | ✅ Built and tested: workflow builder, multi-step approvals with locking, reject, request changes and resubmit, cancel, comments                                    |
 | 8 — Notifications & audit | ✅ Built and tested: inbox + bell, email digests, live push (Socket.IO), item activity, append-only audit grants                                                    |
-| 9 — Dashboard & admin     | Next                                                                                                                                                                |
+| 9 — Dashboard & admin     | ✅ Built and tested: dashboard widgets, admin overview and storage, activity log with CSV export, login history, settings, retention and purge jobs                 |
+| 10 — Deployment & DR      | Next                                                                                                                                                                |
 
 ## Getting started (development)
 

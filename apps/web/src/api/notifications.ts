@@ -135,3 +135,70 @@ export function timeAgo(iso: string, now = Date.now()): string {
   if (abs < 30 * 86_400) return rtf.format(Math.round(s / 86_400), 'day');
   return new Date(iso).toLocaleDateString();
 }
+
+/** One line of plain English for an audit action, e.g. "uploaded a new version (v3)". */
+export function describeActivity(
+  e: Pick<ActivityEntry, 'action'> & { details?: ActivityEntry['details'] },
+): string {
+  const d = e.details ?? {};
+  const v = typeof d.versionNumber === 'number' ? ` (v${d.versionNumber})` : '';
+  const who = (x: unknown) =>
+    x && typeof x === 'object' && 'name' in x ? String((x as { name: unknown }).name) : 'someone';
+  switch (e.action) {
+    case 'document.uploaded':
+      return 'uploaded the document';
+    case 'document.created':
+      return 'created the document';
+    case 'document.version_uploaded':
+      return `uploaded a new version${v}`;
+    case 'document.edited_online':
+      return `saved changes in the editor${v}`;
+    case 'document.version_restored':
+      return `restored an earlier version${v}`;
+    case 'document.renamed':
+      return 'renamed it';
+    case 'document.updated':
+      return 'updated its details';
+    case 'document.moved':
+      return 'moved it';
+    case 'document.copied':
+      return 'made a copy';
+    case 'document.retention_flag_for_review':
+      return 'was flagged for review by a retention policy';
+    case 'document.retention_archive':
+      return 'was archived by a retention policy';
+    case 'document.retention_move_to_recycle_bin':
+      return 'was moved to the Recycle Bin by a retention policy';
+    case 'document.purged':
+      return 'deleted it permanently';
+    case 'document.deleted':
+      return 'moved it to the Recycle Bin';
+    case 'document.restored':
+      return 'restored it from the Recycle Bin';
+    case 'document.downloaded':
+      return `downloaded it${v}`;
+    case 'document.editor_opened':
+      return 'opened it in the editor';
+    case 'share.created':
+      return `shared it with ${who(d.recipient)}`;
+    case 'share.changed':
+      return 'changed a share';
+    case 'share.revoked':
+      return 'stopped a share';
+    case 'permission.granted':
+      return `gave ${who(d.principal)} access`;
+    case 'permission.changed':
+      return 'changed someone’s access';
+    case 'permission.revoked':
+      return 'removed someone’s access';
+    case 'external_link.created':
+      return 'created an external link';
+    case 'external_link.revoked':
+      return 'revoked an external link';
+    case 'external_link.viewed':
+    case 'external_link.downloaded':
+      return 'was opened through an external link';
+    default:
+      return e.action.replace(/^[a-z]+./, '').replace(/_/g, ' ');
+  }
+}

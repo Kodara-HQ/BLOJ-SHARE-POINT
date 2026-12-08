@@ -381,6 +381,8 @@ export class DocumentsService extends LibraryBase {
             size_bytes: file.sizeBytes,
             last_modified_by: me,
             last_modified_at: new Date(),
+            // Reviewed and kept: a retention flag is raised again only once the new version ages out.
+            retention_flagged_at: null,
             // A new key starts a new co-editing session on the new version (docs/01 §4 rule 1).
             ...(opts.keepEditKey ? {} : { edit_key: null }),
             // A changed document is no longer the approved version (docs/04 §3.8).

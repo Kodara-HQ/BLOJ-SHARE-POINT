@@ -70,8 +70,8 @@ describe('app shell', () => {
       },
     }));
     renderAt('/');
-    expect(await screen.findByRole('alert')).toHaveTextContent('An unexpected error occurred');
-    expect(screen.getByText('req-12345678')).toBeInTheDocument();
+    expect((await screen.findAllByRole('alert'))[0]).toHaveTextContent('An unexpected error occurred');
+    expect(screen.getAllByText('req-12345678').length).toBeGreaterThan(0);
   });
 
   it('navigates between sections and marks the active link', async () => {

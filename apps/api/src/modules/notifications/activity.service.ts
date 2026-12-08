@@ -10,7 +10,7 @@ export interface ActivityDto {
 }
 
 /** Who-shared-with-whom and who-downloaded-what are for people who manage access to the item. */
-const SENSITIVE = [
+export const SENSITIVE_ACTIONS = [
   /^permission\./,
   /^share\./,
   /^external_link\./,
@@ -50,7 +50,7 @@ export class ActivityService extends LibraryBase {
         }[]
       >('l.id', 'l.action', 'l.details', 'l.created_at', 'u.uuid as u_uuid', 'u.first_name', 'u.last_name');
     return rows
-      .filter((r) => showSensitive || !SENSITIVE.some((re) => re.test(r.action)))
+      .filter((r) => showSensitive || !SENSITIVE_ACTIONS.some((re) => re.test(r.action)))
       .slice(0, limit)
       .map((r) => ({
         id: Number(r.id),

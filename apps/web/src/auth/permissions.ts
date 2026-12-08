@@ -28,6 +28,11 @@ export const ADMIN_AREA_PERMISSIONS: PermissionCode[] = [
   'admin.departments.manage',
   'admin.roles.manage',
   'admin.workflows.manage',
+  'admin.retention.manage',
+  'admin.audit.view',
+  'admin.storage.view',
+  'admin.backups.view',
+  'admin.settings.manage',
 ];
 
 export const canSeeAdministration = (me: Me) => can(me, ...ADMIN_AREA_PERMISSIONS);

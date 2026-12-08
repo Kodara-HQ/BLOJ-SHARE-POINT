@@ -357,6 +357,22 @@ export class ViewsService extends LibraryBase {
   /** Permanently deletes an item (Super/Company Administrators only). Blobs go after the commit. */
   async purge(actor: Actor, kind: 'document' | 'folder', uuid: string): Promise<void> {
     if (!isLockExempt(actor.principal)) throw forbidden('Only administrators can delete items permanently');
+    await this.purgeItem(kind, uuid, {
+      actorId: actor.principal.userId,
+      ip: actor.meta.ip,
+      userAgent: actor.meta.userAgent,
+    });
+  }
+
+  /**
+   * Permanent delete with no permission check: the caller already decided (an administrator's
+   * purge above, or the recycle-bin job once the retention period is over).
+   */
+  async purgeItem(
+    kind: 'document' | 'folder',
+    uuid: string,
+    by: { actorId: number | null; ip?: string | null; userAgent?: string | null; reason?: string },
+  ): Promise<void> {
     const blobs: string[] = [];
     let label = '';
     let entityId = 0;
@@ -416,14 +432,14 @@ export class ViewsService extends LibraryBase {
         .catch((err: unknown) => this.ctx.logger.error({ err, blob }, 'Failed to delete purged blob'));
     }
     await this.ctx.audit.record({
-      actorId: actor.principal.userId,
+      actorId: by.actorId,
       action: `${kind}.purged`,
       entityType: kind,
       entityId,
       entityLabel: label,
-      ip: actor.meta.ip,
-      userAgent: actor.meta.userAgent,
-      details: { uuid, blobs: blobs.length },
+      ip: by.ip ?? null,
+      userAgent: by.userAgent ?? null,
+      details: { uuid, blobs: blobs.length, ...(by.reason ? { reason: by.reason } : {}) },
     });
   }
 

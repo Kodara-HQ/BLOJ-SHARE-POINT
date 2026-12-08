@@ -1,4 +1,4 @@
-import { can, canCompanyWide } from '../../auth/permissions';
+import { can, canCompanyWide, scopeOf } from '../../auth/permissions';
 import type { Me } from '../../auth/types';
 
 export interface AdminTab {
@@ -8,6 +8,7 @@ export interface AdminTab {
 }
 
 export const ADMIN_TABS: readonly AdminTab[] = [
+  { to: '/admin/overview', label: 'Overview', visible: (me) => can(me, 'admin.storage.view') },
   { to: '/admin/users', label: 'Users', visible: (me) => canCompanyWide(me, 'admin.users.manage') },
   {
     to: '/admin/departments',
@@ -28,5 +29,14 @@ export const ADMIN_TABS: readonly AdminTab[] = [
     to: '/admin/workflows',
     label: 'Approval workflows',
     visible: (me) => can(me, 'admin.workflows.manage'),
+  },
+  { to: '/admin/retention', label: 'Retention', visible: (me) => can(me, 'admin.retention.manage') },
+  { to: '/admin/activity', label: 'Activity log', visible: (me) => can(me, 'admin.audit.view') },
+  { to: '/admin/login-history', label: 'Login history', visible: (me) => can(me, 'admin.audit.view') },
+  { to: '/admin/backups', label: 'Backups', visible: (me) => can(me, 'admin.backups.view') },
+  {
+    to: '/admin/settings',
+    label: 'Settings',
+    visible: (me) => scopeOf(me, 'admin.settings.manage') === 'company',
   },
 ];
