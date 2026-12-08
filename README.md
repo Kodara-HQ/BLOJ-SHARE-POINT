@@ -6,17 +6,42 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 
 ## Status
 
-**Phase 0: Design.** No application code yet. Implementation follows the phased roadmap, and each phase is tested and reviewed before the next starts.
+| Phase              | State                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------ |
+| 0 — Design         | ✅ Done                                                                                                |
+| 1 — Foundation     | 🟡 Built and tested. Gate pending: migrations still need a run on MySQL 8 (CI does this on every push) |
+| 2 — Authentication | Next                                                                                                   |
+
+## Getting started (development)
+
+Requirements: Node.js 22 LTS or newer, and MySQL 8.0/8.4 (MariaDB is **not** compatible).
+
+```powershell
+npm install
+Copy-Item apps/api/.env.example apps/api/.env   # then edit DATABASE_URL, STORAGE_ROOT
+npm run db:migrate
+npm run db:seed
+npm run dev                                     # API on :4000, web on http://localhost:5173
+```
+
+| Command                                                       | Purpose                                                                                                         |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `npm test`                                                    | Unit tests. Set `TEST_DATABASE_URL` (a database name ending in `_test`) to also run the MySQL integration suite |
+| `npm run lint` / `npm run typecheck` / `npm run format:check` | Static checks (all run in CI)                                                                                   |
+| `npm run build`                                               | Production build of shared → api → web                                                                          |
+| `npm run db:status` / `db:rollback`                           | Migration status / roll back the last batch                                                                     |
+
+Layout: `packages/shared` (roles, permissions and file types shared by both apps), `apps/api` (Express API, Knex migrations and seeds), `apps/web` (React app). See [docs/05](docs/05-folder-structure.md).
 
 ## Design package
 
-| # | Document | Contents |
-|---|---|---|
-| 01 | [System architecture](docs/01-system-architecture.md) | Components, ADRs, request paths, ONLYOFFICE lifecycle, security architecture |
-| 02 | [Database design](docs/02-database-design.md) · [schema.sql](database/schema.sql) | ER diagrams, table catalogue, full MySQL DDL + seed |
-| 03 | [Roles & permissions](docs/03-roles-and-permissions.md) | Role matrix, scopes, effective-permission algorithm, test matrix |
-| 04 | [API architecture](docs/04-api-architecture.md) | Conventions, middleware, endpoint catalogue, Socket.IO events |
-| 05 | [Folder structure](docs/05-folder-structure.md) | Monorepo layout, scripts, `.env.example` keys |
-| 06 | [UI/UX design plan](docs/06-ui-ux-design-plan.md) | Tokens, shell, screens, states, responsive, accessibility |
-| 07 | [Server & deployment plan](docs/07-server-deployment-plan.md) | Windows Server layout, network/split DNS, Caddy, ONLYOFFICE VM, firewall, backups/DR |
-| 08 | [Implementation roadmap](docs/08-implementation-roadmap.md) | Phases, gates, open business questions |
+| #   | Document                                                                          | Contents                                                                             |
+| --- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 01  | [System architecture](docs/01-system-architecture.md)                             | Components, ADRs, request paths, ONLYOFFICE lifecycle, security architecture         |
+| 02  | [Database design](docs/02-database-design.md) · [schema.sql](database/schema.sql) | ER diagrams, table catalogue, full MySQL DDL + seed                                  |
+| 03  | [Roles & permissions](docs/03-roles-and-permissions.md)                           | Role matrix, scopes, effective-permission algorithm, test matrix                     |
+| 04  | [API architecture](docs/04-api-architecture.md)                                   | Conventions, middleware, endpoint catalogue, Socket.IO events                        |
+| 05  | [Folder structure](docs/05-folder-structure.md)                                   | Monorepo layout, scripts, `.env.example` keys                                        |
+| 06  | [UI/UX design plan](docs/06-ui-ux-design-plan.md)                                 | Tokens, shell, screens, states, responsive, accessibility                            |
+| 07  | [Server & deployment plan](docs/07-server-deployment-plan.md)                     | Windows Server layout, network/split DNS, Caddy, ONLYOFFICE VM, firewall, backups/DR |
+| 08  | [Implementation roadmap](docs/08-implementation-roadmap.md)                       | Phases, gates, open business questions                                               |

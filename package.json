@@ -1,0 +1,39 @@
+{
+  "name": "bloj-sharepoint",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Enterprise Document Management & Collaboration System",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @dmcs/shared",
+    "build": "npm run build:shared && npm run build -w @dmcs/api && npm run build -w @dmcs/web",
+    "dev": "npm run build:shared && concurrently -n api,web -c blue,magenta \"npm run dev -w @dmcs/api\" \"npm run dev -w @dmcs/web\"",
+    "lint": "eslint .",
+    "typecheck": "npm run build:shared && npm run typecheck -w @dmcs/api && npm run typecheck -w @dmcs/web",
+    "test": "npm run build:shared && npm run test -w @dmcs/shared && npm run test -w @dmcs/api && npm run test -w @dmcs/web",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "db:migrate": "npm run db:migrate -w @dmcs/api",
+    "db:rollback": "npm run db:rollback -w @dmcs/api",
+    "db:status": "npm run db:status -w @dmcs/api",
+    "db:seed": "npm run db:seed -w @dmcs/api"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
+  }
+}

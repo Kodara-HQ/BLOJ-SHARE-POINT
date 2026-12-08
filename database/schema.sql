@@ -1,7 +1,7 @@
 -- =============================================================================
 -- BLOJ SharePoint (DMCS) — Reference schema, MySQL 8.0.16+
--- Phase 0 design artefact. Phase 1 turns this into ordered Knex migrations
--- (apps/api/src/db/migrations). Keep the two in sync until then.
+-- Phase 0 snapshot (frozen). Since Phase 1 the Knex migrations in
+-- apps/api/src/db/migrations are the source of truth; later schema changes land there only.
 --
 -- Conventions
 --   * InnoDB, utf8mb4 / utf8mb4_0900_ai_ci (case-insensitive names)

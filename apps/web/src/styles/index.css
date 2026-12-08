@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+
+/* Design tokens — docs/06-ui-ux-design-plan.md §1 */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+
+  --color-surface-app: #f8fafc;
+
+  --color-file-word: #2b579a;
+  --color-file-excel: #217346;
+  --color-file-powerpoint: #d24726;
+  --color-file-pdf: #d93025;
+  --color-file-image: #8b5cf6;
+  --color-file-text: #64748b;
+  --color-file-archive: #ca8a04;
+  --color-file-other: #475569;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-dialog: 14px;
+}
+
+@layer base {
+  html {
+    font-size: 14px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
