@@ -1,0 +1,46 @@
+# DMCS backup configuration. Copy to C:\dmcs\config\backup.psd1 (readable by Administrators and
+# the backup account only). Secrets live in the files named here, never in this file.
+@{
+    # Document storage (STORAGE_ROOT in api.env). Dumps go to <StorageRoot>\Backups\mysql,
+    # logs to <StorageRoot>\Logs\backup.
+    StorageRoot         = 'D:\CompanyWorkspace'
+
+    # MySQL client tools and the live database.
+    MySqlBin            = 'C:\Program Files\MySQL\MySQL Server 8.4\bin'
+    DatabaseName        = 'dmcs'
+    # MySQL option file for the dmcs_backup account ([client] user, password, host, port, ssl-ca).
+    MySqlDefaultsFile   = 'C:\dmcs\config\backup.my.cnf'
+    # MySQL option file for the dmcs_restore account (may only use RestoreTestDatabase).
+    RestoreDefaultsFile = 'C:\dmcs\config\restore.my.cnf'
+    RestoreTestDatabase = 'dmcs_restore_test'
+    RestoreSampleSize   = 25
+    DumpRetentionCount  = 14
+
+    # restic (https://restic.net). One entry per copy; the first one is used by the restore drill.
+    ResticExe           = 'C:\dmcs\tools\restic.exe'
+    ResticRepositories  = @(
+        @{ Name = 'nas'; Repository = '\\nas01\dmcs-backup'; PasswordFile = 'C:\dmcs\config\restic-nas.pass' }
+        @{
+            Name         = 'offsite'
+            Repository   = 's3:https://s3.eu-central-1.amazonaws.com/company-dmcs-backup'
+            PasswordFile = 'C:\dmcs\config\restic-offsite.pass'
+            # KEY=VALUE lines, e.g. AWS_ACCESS_KEY_ID=... and AWS_SECRET_ACCESS_KEY=...
+            EnvFile      = 'C:\dmcs\config\restic-offsite.env'
+        }
+    )
+    ResticPaths         = @(
+        'D:\CompanyWorkspace\Documents'
+        'D:\CompanyWorkspace\Backups\mysql'
+        'C:\dmcs\config'
+        'C:\dmcs\caddy\Caddyfile'
+        # Closed binary logs, for point-in-time restore between dumps (docs/runbooks/restore.md §4).
+        'D:\MySQL\binlog'
+    )
+    ResticKeep          = @('--keep-daily', '14', '--keep-weekly', '8', '--keep-monthly', '12', '--keep-yearly', '3')
+    ResticCheckSubset   = '5%'
+
+    # Where run reports go (Administration > Backups). The token file holds BACKUP_REPORT_TOKEN
+    # from api.env.
+    ReportUrl           = 'http://127.0.0.1:4000/api/v1/internal/backups/report'
+    ReportTokenFile     = 'C:\dmcs\config\backup-report.token'
+}

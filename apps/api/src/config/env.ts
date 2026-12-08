@@ -20,6 +20,8 @@ const envSchema = z
     DATABASE_URL: mysqlUrl,
     MIGRATION_DATABASE_URL: mysqlUrl.optional(),
     DB_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    /** General API requests per minute per client address (sign-in has its own, stricter limit). */
+    API_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(60).max(100_000).default(300),
     /** MySQL's CA certificate (ca.pem in the MySQL data directory). Enables verified TLS to the database. */
     DB_SSL_CA: z.preprocess(
       emptyToUndefined,
@@ -75,6 +77,12 @@ const envSchema = z
     /** Internal listener for the Document Server only (file download + save callback). */
     INTERNAL_HOST: z.string().min(1).default('127.0.0.1'),
     INTERNAL_PORT: z.coerce.number().int().min(1).max(65535).default(4001),
+
+    /** Shared secret the backup scripts send with their run reports (deploy/backup). Unset = reports refused. */
+    BACKUP_REPORT_TOKEN: z.preprocess(
+      emptyToUndefined,
+      z.string().min(32, 'must be at least 32 characters').optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DB_SSL_CA) {

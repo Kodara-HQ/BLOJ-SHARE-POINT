@@ -21,6 +21,12 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // Operator tools run from a console: printing results is their job.
+    files: ['deploy/**/*.mjs'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' },
+  },
+  {
     // Raw SQL is allowed only in migrations (SQL-injection guard, see docs/01 §5).
     files: ['apps/api/src/**/*.ts'],
     ignores: ['apps/api/src/db/migrations/**', 'apps/api/src/**/*.test.ts'],

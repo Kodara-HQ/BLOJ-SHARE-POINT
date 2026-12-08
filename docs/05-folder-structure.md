@@ -80,18 +80,21 @@ BLOJ-SHARE-POINT/
 ├── database/
 │   └── schema.sql                        # Phase 0 reference DDL (migrations are authoritative from Phase 1)
 │
-├── deploy/
+├── deploy/                               # Phase 10, see deploy/README.md
 │   ├── windows/
-│   │   ├── install-services.ps1          # NSSM services for API, Caddy
-│   │   ├── release.ps1                   # migrate + switch junction + health check + rollback
+│   │   ├── install-services.ps1          # service account, folder ACLs, NSSM services for API, Caddy
+│   │   ├── build-release.ps1             # build + lint + test + zip (+ .sha256), on a workstation
+│   │   ├── release.ps1                   # migrate + grants + switch junction + health check + rollback
 │   │   ├── firewall-rules.ps1
-│   │   └── mysql-grants.sql
+│   │   └── mysql-accounts.sql            # migrator, runtime, backup, restore-drill accounts
 │   ├── caddy/Caddyfile
-│   ├── onlyoffice/docker-compose.yml  .env.example
-│   ├── wireguard/server.conf.example  client.conf.example
-│   └── backup/
-│       ├── backup-mysql.ps1  backup-files.ps1  verify-backups.ps1  restore-test.ps1
-│       └── restore-runbook.md
+│   ├── onlyoffice/docker-compose.yml  .env.example  setup-vm.sh
+│   ├── wireguard/server.conf.example  client.conf.example  new-peer.ps1
+│   ├── backup/
+│   │   ├── DmcsBackup.psm1               # shared: config, logging, reporting to the API
+│   │   ├── backup-mysql.ps1  backup-files.ps1  verify-backups.ps1  restore-test.ps1
+│   │   └── register-tasks.ps1  backup.psd1.example
+│   └── tools/load-test.mjs               # 30-user concurrency test
 │
 ├── docs/                                 # this design package + later API docs, runbooks, admin guide
 ├── .github/workflows/ci.yml              # lint, typecheck, unit + integration tests (MySQL service)

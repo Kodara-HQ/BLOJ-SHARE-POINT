@@ -1,0 +1,26 @@
+# WireGuard server (docs/07 §4.3). Use this on the edge firewall if it supports WireGuard
+# (preferred), or in WireGuard for Windows on the DMCS server ("Add empty tunnel", paste, save as
+# dmcs-wg; then firewall-rules.ps1 -WireGuardOnServer).
+#
+# The real file holds the server's private key: never commit it (.gitignore ignores wg*.conf).
+# new-peer.ps1 appends one [Peer] block per person or branch.
+
+[Interface]
+# Server tunnel address; Caddy also listens here (docs/07 §2).
+Address = 10.66.0.1/24
+ListenPort = 51820
+PrivateKey = <server private key: wg genkey>
+
+# --- Branch office (site-to-site): the branch router's tunnel address plus its LAN ---
+# [Peer]
+# # Branch: Kumasi office
+# PublicKey = <branch router public key>
+# PresharedKey = <wg genpsk>
+# AllowedIPs = 10.66.0.2/32, 10.20.0.0/24
+
+# --- People (one block each, written by new-peer.ps1) ---
+# [Peer]
+# # Ama Mensah (FIN-0042), laptop, added 2026-12-08
+# PublicKey = <client public key>
+# PresharedKey = <wg genpsk>
+# AllowedIPs = 10.66.0.10/32

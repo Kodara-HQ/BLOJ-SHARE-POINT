@@ -6,6 +6,7 @@ import { createContext } from './context.js';
 import { createDb } from './db/knex.js';
 import { createLogger } from './lib/logger.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { backupReportRouter } from './modules/admin/backupReport.routes.js';
 import { applyRetentionPolicies } from './modules/admin/retention.service.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { cleanTemporaryFiles, purgeRecycleBin } from './modules/jobs/maintenance.js';
@@ -63,6 +64,7 @@ async function main(): Promise<void> {
       notificationsRouter(ctx),
       dashboardRouter(ctx),
       adminRouter(ctx),
+      backupReportRouter(ctx),
     ],
     readinessChecks: {
       database: async () => {

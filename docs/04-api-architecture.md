@@ -12,7 +12,7 @@ Base URL: `https://documents.companydomain.com/api/v1`. REST + JSON. The OpenAPI
 | Pagination | `?page=1&pageSize=50` (max 200) → `{ data: [...], meta: { page, pageSize, total } }` |
 | Sorting / filtering | `?sort=name\|modifiedAt\|size\|owner&order=asc\|desc&type=docx,pdf&tag=…&q=…` |
 | Errors | `{ error: { code: "DOCUMENT_NOT_FOUND", message: "…", details?: [...] , requestId } }` with correct HTTP status. No stack traces in production |
-| Rate limits | Global 300 req/min/user. Auth endpoints 10/min/IP + per-account lockout. Uploads 60/min/user |
+| Rate limits | Global 300 req/min per client address (`API_RATE_LIMIT_PER_MINUTE`; VPN and branch traffic must not be NATed). Auth endpoints 10/min/IP + per-account lockout. Uploads 60/min/user |
 | Idempotency | `Idempotency-Key` header accepted on uploads and share creation |
 | Request ID | `X-Request-Id` is generated or propagated and included in logs and error bodies |
 | Item payloads | Every document/folder response includes `effectivePermissions: string[]` for UI gating |
@@ -172,6 +172,7 @@ State machine: `in_progress → (all steps approved) approved` · `→ rejected`
 | PATCH | `/admin/retention-policies/:id` | Partial update, including `isActive` |
 | GET | `/admin/backups?job=&status=&before=&limit=` | `admin.backups.view`. `backup_runs` history plus the latest run of each job |
 | GET | `/health` | Public liveness (`ok`). `/health/ready` (internal) checks DB, storage, ClamAV, DS |
+| POST | `/internal/backups/report` | Backup scripts only (Phase 10). `Authorization: Bearer <BACKUP_REPORT_TOKEN>`; from 127.0.0.1 and not via the proxy (no `X-Forwarded-For`), otherwise 404; Caddy also answers 404 for `/api/v1/internal/*`. Body `{job, target, status, startedAt, finishedAt?, bytes?, snapshotId?, message?, details?}` → `backup_runs`. `failed`/`warning` notify everyone with company-wide `admin.backups.view` (`backup.failed` / `backup.warning`) |
 
 ## 4. Real-time (Socket.IO)
 

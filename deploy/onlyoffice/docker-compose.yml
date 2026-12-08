@@ -1,0 +1,35 @@
+# ONLYOFFICE Docs Community on the Ubuntu 24.04 VM (docs/07 §6).
+# Copy this folder to /opt/onlyoffice, create .env from .env.example, then run setup-vm.sh.
+services:
+  documentserver:
+    image: onlyoffice/documentserver:${DS_VERSION:?set DS_VERSION in .env to a pinned version}
+    restart: always
+    ports:
+      - '80:80'
+    environment:
+      JWT_ENABLED: 'true'
+      # The same secret as ONLYOFFICE_JWT_SECRET in api.env on the Windows server.
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?set ONLYOFFICE_JWT_SECRET in .env}
+      JWT_HEADER: AuthorizationJwt
+      JWT_IN_BODY: 'true'
+      # The Document Server downloads files from, and posts saves to, the API on the LAN.
+      ALLOW_PRIVATE_IP_ADDRESS: 'true'
+      ALLOW_META_IP_ADDRESS: 'false'
+      WOPI_ENABLED: 'false'
+    volumes:
+      - ./data:/var/www/onlyoffice/Data
+      - ./logs:/var/log/onlyoffice
+      - ./lib:/var/lib/onlyoffice
+      - ./db:/var/lib/postgresql
+      - ./fonts:/usr/share/fonts/truetype/custom
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost/healthcheck']
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: '50m'
+        max-file: '5'

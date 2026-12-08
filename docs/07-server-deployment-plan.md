@@ -1,6 +1,6 @@
 # 07 — Server, Network & Deployment Plan
 
-**Phase:** 0 (Design). Step-by-step install scripts follow in Phase 10 (`deploy/`).
+**Phase:** 0 (Design), implemented in Phase 10: scripts in [`deploy/`](../deploy/README.md), step-by-step [install](runbooks/install.md), [restore](runbooks/restore.md) and [operations](runbooks/operations.md) runbooks. Decisions taken while building it are in §11.
 
 ---
 
@@ -190,8 +190,8 @@ Health check: `GET http://10.10.0.11/healthcheck` → `true`. The API's `/api/v1
 | Restore drill | Script restores the latest dump into a scratch DB + random blob sample, then verifies the checksums | Monthly | Report stored |
 
 - Scheduled with **Windows Task Scheduler** running PowerShell scripts under a backup service account.
-- Each run POSTs a result JSON to `/internal/backups/report` (loopback). This feeds the **Admin → Backups** page and alerts admins on failure.
-- Restore runbook (`docs/runbooks/restore.md`, Phase 10): full-server rebuild, single-document restore, point-in-time DB restore.
+- Each run POSTs a result JSON to `/api/v1/internal/backups/report` on `127.0.0.1:4000` with `BACKUP_REPORT_TOKEN`. This feeds the **Admin → Backups** page and alerts admins on failure.
+- Restore runbook ([`docs/runbooks/restore.md`](runbooks/restore.md)): single-document restore, database restore, point-in-time restore (binary logs), full-server rebuild.
 
 ## 8. Process supervision & recovery after restart
 - All services are set to **Automatic (Delayed Start)**. Order: MySQL → ClamAV → API → Caddy. The VM is set to "Always start automatically".
@@ -212,3 +212,20 @@ Health check: `GET http://10.10.0.11/healthcheck` → `true`. The API's `/api/v1
 - [ ] SMTP relay for password reset and notification emails
 - [ ] Offsite backup target chosen and first full backup + restore drill passed
 - [ ] Pen-test style checks from a non-VPN network: nothing answers on 443/3306/3389
+- [ ] VPN and branch traffic reaches the server un-NATed (each person keeps their own address for rate limiting)
+
+## 11. Implementation decisions (Phase 10)
+
+Settled while building `deploy/`, pinned by `test/integration/backup-report.test.ts` and by running
+the backup scripts against a real MySQL 8.4:
+
+- **Secrets stay out of releases.** The API reads `C:\dmcs\config\api.env` through `DMCS_ENV_FILE` (set on the service by `install-services.ps1` and by `release.ps1` for migrations). A missing or relative `DMCS_ENV_FILE` stops the API instead of starting unconfigured. Release folders hold code only and are read-only for the service account.
+- **Least privilege on disk.** `svc-dmcs` gets **Modify** (not Full control) on `D:\CompanyWorkspace`, so it can never change permissions or take ownership; read-only on its code and configuration. It is denied interactive and RDP logon. Caddy runs as `LocalService`, with its certificates under `C:\dmcs\caddy`.
+- **Releases** are built and tested on a workstation (`build-release.ps1`: lint + tests + `.sha256`) and installed by `release.ps1`: checksum check → `npm ci --omit=dev` on the server (native modules match it) → stop → migrate → `db grants` → switch the `C:\dmcs\current` junction → health check → automatic switch back on failure. The junction is removed with `rmdir`, which never touches the release it points to.
+- **Backup reports** go to `POST /api/v1/internal/backups/report`, guarded by a token, a loopback-only check and refusal of anything carrying `X-Forwarded-For` (i.e. via Caddy), and Caddy answers 404 for `/api/v1/internal/*` anyway. Without `BACKUP_REPORT_TOKEN` the route doesn't exist. A report that cannot be delivered is logged but never hides the job's own result, and every failed job also exits 1 for Task Scheduler.
+- **Dumps** use `--single-transaction --hex-blob` (MFA secrets are binary) and `--source-data=2` (binary-log position for point-in-time restore); a dump without the `-- Dump completed` trailer is rejected; each dump has a `.sha256` that the integrity check and the restore drill verify. Closed binary logs are part of the restic snapshot.
+- **The restore drill** restores the newest dump into `dmcs_restore_test` with an account that can touch nothing else, then checks a random sample of document files **restored from the latest restic snapshot** against the SHA-256 stored in the restored database. Checking only live storage (no repository configured, or `-LiveFiles`) is reported as a warning, never as success.
+- **Rate limits are per client address** (`API_RATE_LIMIT_PER_MINUTE`, default 300). This is why VPN and branch traffic must not be NATed (§10). The load test (`deploy/tools/load-test.mjs`) treats any 429 as a failure and must be run from several machines.
+- **Security headers for the app** come from Caddy: a strict Content-Security-Policy (scripts from the site only; frames from the site and `blob:` previews), `X-Frame-Options SAMEORIGIN`, HSTS and a restrictive `Permissions-Policy`. The policy was checked against the production build: sign-in, dashboard, folders, document details and live updates run with no CSP violations.
+- **Caddy listens only on the LAN and WireGuard addresses** (`default_bind`), never on every interface.
+- **ONLYOFFICE VM:** Docker publishes ports past `ufw`, so `setup-vm.sh` also adds a `DOCKER-USER` rule allowing port 80 from the app server only.

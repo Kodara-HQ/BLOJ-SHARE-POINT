@@ -1,0 +1,85 @@
+# DMCS front end (docs/07 §5). Copy to C:\dmcs\caddy\Caddyfile and replace:
+#   documents.companydomain.com   the site name (split DNS: internal A record only, docs/07 §4.1)
+#   it@companydomain.com          ACME account email
+#   10.10.0.10 / 10.66.0.1        the server's LAN and WireGuard addresses
+#   10.10.0.11                    the ONLYOFFICE VM
+# Caddy must be built with the DNS plugin for your provider (here Cloudflare):
+#   https://caddyserver.com/download?package=github.com%2Fcaddy-dns%2Fcloudflare
+# CF_API_TOKEN comes from C:\dmcs\config\caddy.env (install-services.ps1 passes it in).
+# Check after editing:  caddy validate --config C:\dmcs\caddy\Caddyfile --adapter caddyfile
+
+{
+	email it@companydomain.com
+	# Listen on the LAN and WireGuard addresses only, never 0.0.0.0.
+	default_bind 10.10.0.10 10.66.0.1
+	servers {
+		protocols h1 h2
+	}
+}
+
+documents.companydomain.com {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+		protocols tls1.2 tls1.3
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+	}
+
+	# Uploads: the API enforces max_upload_bytes (Administration > Settings); this is the outer cap.
+	request_body {
+		max_size 200MB
+	}
+
+	# Backup run reports are for scripts on the server itself (127.0.0.1:4000), never via HTTPS.
+	@internal path /api/v1/internal/*
+	respond @internal 404
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+
+	handle /socket.io/* {
+		reverse_proxy 127.0.0.1:4000
+	}
+
+	# ONLYOFFICE Document Server (editor UI, api.js, websockets).
+	handle_path /office/* {
+		reverse_proxy 10.10.0.11:80 {
+			header_up X-Forwarded-Host {host}
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-Prefix /office
+		}
+	}
+
+	# The single-page app.
+	handle {
+		root * C:\dmcs\current\apps\web\dist
+		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+		header X-Frame-Options SAMEORIGIN
+		# Hashed bundles never change; everything else (index.html for every app route) is revalidated.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@notAssets not path /assets/*
+		header @notAssets Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file D:\CompanyWorkspace\Logs\caddy\access.log {
+			roll_size 50MiB
+			roll_keep 30
+		}
+		format json
+	}
+}
+
+# Plain HTTP on the same addresses only redirects to HTTPS (Caddy adds this automatically).

@@ -1,0 +1,16 @@
+# WireGuard client for one person's device (docs/07 §4.3). new-peer.ps1 writes these; this file
+# shows the shape. Deliver it by QR code in person or over an encrypted channel, never by plain email.
+
+[Interface]
+PrivateKey = <client private key>
+Address = 10.66.0.10/32
+# Internal DNS, so documents.companydomain.com resolves to the server (split DNS, docs/07 §4.1).
+DNS = 10.10.0.10
+
+[Peer]
+PublicKey = <server public key>
+PresharedKey = <same preshared key as the server's [Peer] block>
+Endpoint = vpn.companydomain.com:51820
+# Split tunnel: only DMCS traffic uses the VPN. IT staff may get 10.10.0.0/24 instead.
+AllowedIPs = 10.10.0.10/32
+PersistentKeepalive = 25

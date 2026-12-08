@@ -11,7 +11,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { healthRouter, type ReadinessCheck } from './modules/health/health.routes.js';
 
 export interface AppDeps {
-  env: Pick<Env, 'NODE_ENV' | 'PUBLIC_BASE_URL'>;
+  env: Pick<Env, 'NODE_ENV' | 'PUBLIC_BASE_URL'> & Partial<Pick<Env, 'API_RATE_LIMIT_PER_MINUTE'>>;
   logger: Logger;
   version: string;
   readinessChecks: Record<string, ReadinessCheck>;
@@ -51,7 +51,8 @@ export function createApp(deps: AppDeps): Express {
   api.use(
     rateLimit({
       windowMs: 60_000,
-      limit: 300,
+      // Per client address. VPN and branch traffic must reach the server un-NATed (docs/runbooks/install.md).
+      limit: deps.env.API_RATE_LIMIT_PER_MINUTE ?? 300,
       standardHeaders: 'draft-7',
       legacyHeaders: false,
       handler: (req, res) => {

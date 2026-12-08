@@ -269,8 +269,11 @@ The tables in the brief are all present. The added tables are `user_groups`, `us
 
 | Account | Host | Grants |
 |---|---|---|
-| `dmcs_migrator` | `localhost` | ALL on `dmcs.*` (used only by the deploy script) |
+| `dmcs_migrator` | `localhost` | ALL on `dmcs.*` with GRANT OPTION (used only by the release script, which also hands out the runtime grants) |
 | `dmcs_app` | `localhost` | SELECT, INSERT, UPDATE, DELETE granted **per table** (a generated script run after each migration), except `activity_logs` → SELECT, INSERT only. MySQL can't REVOKE a table privilege out of a database-wide grant, so a `dmcs.*` grant would silently allow audit edits |
-| `dmcs_backup` | `localhost` | SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER, PROCESS (for `mysqldump`) |
+| `dmcs_backup` | `localhost` | SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER on `dmcs.*`; RELOAD, REPLICATION CLIENT (for `mysqldump --single-transaction --source-data=2`, which records the binary-log position for point-in-time restore) |
+| `dmcs_restore` | `localhost` | ALL on `dmcs_restore_test.*` only (the monthly restore drill) |
+
+All accounts `REQUIRE SSL`. Script: [`deploy/windows/mysql-accounts.sql`](../deploy/windows/mysql-accounts.sql).
 
 The API connects to MySQL over **TLS, verified against MySQL's own CA** (`DB_SSL_CA` → `ca.pem` in the MySQL data directory, required in production). This is necessary, not optional: MySQL 8.4's default `caching_sha2_password` authentication needs either TLS or a trusted server key, and its login cache is emptied on every MySQL restart, so a plain-TCP connection that works today would start failing after the next restart.
