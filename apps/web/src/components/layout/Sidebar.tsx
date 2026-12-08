@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { FileStack, X } from 'lucide-react';
 import { NavLink } from 'react-router';
+import { useMe } from '../../auth/context';
+import { canSeeAdministration } from '../../auth/permissions';
 import { NAV_ITEMS, type NavItem } from './navigation';
 
 interface SidebarProps {
@@ -34,7 +36,9 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate: () => void 
 
 export function Sidebar({ open, onClose }: SidebarProps) {
   const main = NAV_ITEMS.filter((i) => i.group !== 'admin');
-  const admin = NAV_ITEMS.filter((i) => i.group === 'admin');
+  const me = useMe();
+  // Only shown to people with administration tasks; the API enforces access regardless.
+  const admin = canSeeAdministration(me) ? NAV_ITEMS.filter((i) => i.group === 'admin') : [];
 
   return (
     <>
@@ -71,12 +75,16 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               <NavEntry key={item.to} item={item} onNavigate={onClose} />
             ))}
           </ul>
-          <div className="my-3 border-t border-slate-200" />
-          <ul className="space-y-0.5">
-            {admin.map((item) => (
-              <NavEntry key={item.to} item={item} onNavigate={onClose} />
-            ))}
-          </ul>
+          {admin.length > 0 && (
+            <>
+              <div className="my-3 border-t border-slate-200" />
+              <ul className="space-y-0.5">
+                {admin.map((item) => (
+                  <NavEntry key={item.to} item={item} onNavigate={onClose} />
+                ))}
+              </ul>
+            </>
+          )}
         </nav>
       </aside>
     </>

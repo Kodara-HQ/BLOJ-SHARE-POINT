@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { RoleCode } from '@dmcs/shared';
+import { DEFAULT_DEPARTMENTS, type RoleCode } from '@dmcs/shared';
 import { pino } from 'pino';
 import { loadEnv } from '../../src/config/env.js';
 import { createContext, type AppContext } from '../../src/context.js';
@@ -50,8 +50,18 @@ export async function resetData(db: Knex): Promise<void> {
     // departments.head_user_id references users; clear it so users can be truncated.
     await trx('departments').update({ head_user_id: null });
     for (const t of tables) await trx.raw('TRUNCATE TABLE ??', [t]);
+    // Tests may add departments or edit role permission sets: put the reference data back.
+    await trx('departments')
+      .whereNotIn(
+        'code',
+        DEFAULT_DEPARTMENTS.map((d) => d.code),
+      )
+      .delete();
+    await trx('departments').update({ is_active: 1, storage_quota_bytes: null });
+    await trx('role_permissions').delete();
     await trx.raw('SET FOREIGN_KEY_CHECKS = 1');
   });
+  await seedReferenceData(db);
 }
 
 export function testContext(db: Knex): AppContext & { mailer: MemoryMailer } {

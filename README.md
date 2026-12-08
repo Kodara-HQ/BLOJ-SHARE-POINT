@@ -11,7 +11,8 @@ A company-owned digital workspace, similar to SharePoint/OneDrive. It offers dep
 | 0 — Design         | ✅ Done                                                                                                     |
 | 1 — Foundation     | ✅ Done (CI green on MySQL 8.4)                                                                             |
 | 2 — Authentication | ✅ Built and tested: sign-in, MFA (TOTP + recovery codes), sessions, password reset, account security pages |
-| 3 — Org & RBAC     | Next                                                                                                        |
+| 3 — Org & RBAC     | ✅ Built and tested: users, departments, groups, role matrix, policy engine (462-cell RBAC test)            |
+| 4 — Library        | Next                                                                                                        |
 
 ## Getting started (development)
 

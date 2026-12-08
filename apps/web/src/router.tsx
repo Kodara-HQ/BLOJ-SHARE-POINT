@@ -4,6 +4,12 @@ import { AppShell } from './components/layout/AppShell';
 import { NAV_ITEMS } from './components/layout/navigation';
 import { ProfilePage } from './pages/account/ProfilePage';
 import { SecurityPage } from './pages/account/SecurityPage';
+import { AdminIndex, AdminLayout, RequireAdminTab } from './pages/admin/AdminLayout';
+import { DepartmentDetailPage, DepartmentsPage } from './pages/admin/DepartmentsPage';
+import { GroupDetailPage, GroupsPage } from './pages/admin/GroupsPage';
+import { RolesPage } from './pages/admin/RolesPage';
+import { UserDetailPage } from './pages/admin/UserDetailPage';
+import { UsersPage } from './pages/admin/UsersPage';
 import { SetupMfaPage, SetupPasswordPage } from './pages/auth/AccountSetupPages';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -11,6 +17,8 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SectionPage } from './pages/SectionPage';
+
+const tab = (path: string, page: React.ReactNode) => <RequireAdminTab tab={path}>{page}</RequireAdminTab>;
 
 export const routes: RouteObject[] = [
   {
@@ -39,7 +47,21 @@ export const routes: RouteObject[] = [
           { index: true, element: <DashboardPage /> },
           { path: 'account/profile', element: <ProfilePage /> },
           { path: 'account/security', element: <SecurityPage /> },
-          ...NAV_ITEMS.filter((item) => item.to !== '/').map((item) => ({
+          {
+            path: 'admin',
+            element: <AdminLayout />,
+            children: [
+              { index: true, element: <AdminIndex /> },
+              { path: 'users', element: tab('/admin/users', <UsersPage />) },
+              { path: 'users/:uuid', element: tab('/admin/users', <UserDetailPage />) },
+              { path: 'departments', element: tab('/admin/departments', <DepartmentsPage />) },
+              { path: 'departments/:id', element: tab('/admin/departments', <DepartmentDetailPage />) },
+              { path: 'groups', element: tab('/admin/groups', <GroupsPage />) },
+              { path: 'groups/:id', element: tab('/admin/groups', <GroupDetailPage />) },
+              { path: 'roles', element: tab('/admin/roles', <RolesPage />) },
+            ],
+          },
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.to !== '/admin').map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

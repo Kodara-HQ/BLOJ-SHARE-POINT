@@ -98,3 +98,24 @@ An automated test is generated for every `(role × permission × scope-relations
 - plus overrides: explicit ACL grant, expired share, revoked share, locked document, deactivated user.
 
 This gives about 6 roles × 11 permissions × 6 relationships ≈ 400 assertions, all run against a real MySQL test database.
+
+## 6. Implementation decisions (Phase 3)
+
+Points the algorithm above leaves open, settled in `apps/api/src/modules/rbac/` and pinned by `test/integration/rbac-matrix.test.ts`:
+
+- **Department membership** = the user's primary department ∪ every department they hold a department-scoped role in. Used for the confidential check (step 3) and for matching `department` principals in ACLs and shares.
+- **Company library, department scope:** only `view`, `download`, `upload`, `edit` are granted, and never on confidential company-library items.
+- **Owner rule** applies when the user holds any role other than `viewer`; a viewer-only owner gets nothing extra.
+- **Recycle Bin:** `{view, restore}` for the owner or anyone with `delete` on the item; nothing else.
+- **Locks** remove `edit`, `rename`, `move`, `delete`; Super and Company Administrators are exempt.
+- **ACL inheritance:** the walk includes the first folder with `inherit_permissions = 0` and stops above it. **Shares** apply from every ancestor regardless of inheritance (a share is an explicit, time-bound grant).
+- **Folder paths** are materialised including the folder's own id (`/1/7/42/`), so ancestry checks are `child.path LIKE CONCAT(ancestor.path, '%')`.
+- **SQL ≡ code:** the matrix test checks that `visibleDocumentsQuery` / `visibleFoldersQuery` return exactly the items for which `effectivePermissions` includes `view`, for every role and relationship (462 cells plus overrides).
+
+### Administration guards
+
+- Rank rule: a Super Administrator may assign any role; everyone else only roles strictly below their own highest rank. Department managers may only hand out `employee` and `viewer` within departments they manage.
+- Nobody manages their own account through the admin API (use the account pages).
+- The last active Super Administrator can't be deactivated or lose the role.
+- The `super_admin` permission set is locked; a role can't be saved with an empty permission set.
+- Department codes `COMPANY` and `PERSONAL` are reserved; groups still referenced by permissions or shares can't be deleted.

@@ -22,6 +22,7 @@ import { generateTotpSecret, otpauthUrl, verifyTotp } from './totp.js';
 /** A rotated refresh token re-used within this window is treated as a benign multi-tab race. */
 export const REFRESH_RACE_GRACE_MS = 30_000;
 export const PASSWORD_RESET_TTL_MS = 30 * 60_000;
+export const INVITE_TTL_MS = 72 * 3_600_000;
 const MAX_LOCKOUT_MINUTES = 24 * 60;
 const RECOVERY_CODE_COUNT = 10;
 const RECOVERY_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -464,26 +465,7 @@ export class AuthService {
   async requestPasswordReset(email: string, meta: RequestMeta): Promise<void> {
     const user = await findUserByEmail(this.db, email);
     if (!user || (user.status !== 'active' && user.status !== 'pending')) return;
-    const token = randomToken();
-    await this.db('password_resets').insert({
-      user_id: user.id,
-      token_hash: sha256Hex(token),
-      requested_ip: meta.ip,
-      expires_at: new Date(Date.now() + PASSWORD_RESET_TTL_MS),
-    });
-    // Token in the URL fragment: it is never sent to the server in requests, logs or Referer headers.
-    const link = `${this.ctx.env.PUBLIC_BASE_URL}/reset-password#token=${token}`;
-    const app = this.ctx.env.APP_NAME;
-    try {
-      await this.ctx.mailer.send({
-        to: user.email,
-        subject: `${app}: reset your password`,
-        text: `Hello ${user.first_name},\n\nUse this link within 30 minutes to set a new password:\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
-        html: `<p>Hello ${escapeHtml(user.first_name)},</p><p>Use this link within 30 minutes to set a new password:</p><p><a href="${link}">Reset my password</a></p><p>If you did not ask for this, ignore this email. Your password stays the same.</p>`,
-      });
-    } catch (err) {
-      this.ctx.logger.error({ err, userId: user.id }, 'Failed to send password reset email');
-    }
+    await this.sendPasswordLink(user, 'reset', meta);
     await this.ctx.audit.record({
       actorId: user.id,
       action: 'auth.password_reset_requested',
@@ -491,6 +473,41 @@ export class AuthService {
       entityId: user.id,
       ...meta,
     });
+  }
+
+  /**
+   * Emails a one-time set-password link: 'reset' (30 minutes) for self-service and admin resets,
+   * 'invite' (72 hours) for new accounts. Using the link activates a pending account.
+   */
+  async sendPasswordLink(user: UserRow, purpose: 'reset' | 'invite', meta: RequestMeta): Promise<void> {
+    const token = randomToken();
+    await this.db('password_resets').insert({
+      user_id: user.id,
+      token_hash: sha256Hex(token),
+      requested_ip: meta.ip,
+      expires_at: new Date(Date.now() + (purpose === 'invite' ? INVITE_TTL_MS : PASSWORD_RESET_TTL_MS)),
+    });
+    // Token in the URL fragment: it is never sent to the server in requests, logs or Referer headers.
+    const link = `${this.ctx.env.PUBLIC_BASE_URL}/reset-password#token=${token}`;
+    const app = this.ctx.env.APP_NAME;
+    const name = escapeHtml(user.first_name);
+    const mail =
+      purpose === 'invite'
+        ? {
+            subject: `${app}: your new account`,
+            text: `Hello ${user.first_name},\n\nAn account has been created for you. Choose your password within 72 hours using this link:\n${link}\n\nYour sign-in email is ${user.email}.`,
+            html: `<p>Hello ${name},</p><p>An account has been created for you. Choose your password within 72 hours:</p><p><a href="${link}">Set my password</a></p><p>Your sign-in email is ${escapeHtml(user.email)}.</p>`,
+          }
+        : {
+            subject: `${app}: reset your password`,
+            text: `Hello ${user.first_name},\n\nUse this link within 30 minutes to set a new password:\n${link}\n\nIf you did not ask for this, ignore this email. Your password stays the same.`,
+            html: `<p>Hello ${name},</p><p>Use this link within 30 minutes to set a new password:</p><p><a href="${link}">Reset my password</a></p><p>If you did not ask for this, ignore this email. Your password stays the same.</p>`,
+          };
+    try {
+      await this.ctx.mailer.send({ to: user.email, ...mail });
+    } catch (err) {
+      this.ctx.logger.error({ err, userId: user.id, purpose }, 'Failed to send password link email');
+    }
   }
 
   async resetPassword(token: string, newPassword: string, meta: RequestMeta): Promise<void> {

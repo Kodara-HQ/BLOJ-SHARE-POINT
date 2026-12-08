@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FileIcon } from './components/library/FileIcon';
-import { mockApi, refreshAs, renderApp } from './test/renderApp';
+import { mockApi, refreshAs, renderApp, signedIn } from './test/renderApp';
 
 function renderAt(path: string) {
   return renderApp(path);
@@ -35,8 +35,14 @@ describe('app shell', () => {
       'Approvals',
       'Notifications',
       'Recycle Bin',
-      'Administration',
     ]);
+  });
+
+  it('shows Administration only to people with administration tasks', async () => {
+    mockApi(refreshAs(signedIn({ permissions: { 'admin.users.manage': 'company' } })));
+    renderAt('/');
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Administration' })).toBeInTheDocument();
   });
 
   it('shows live system status from the API on the dashboard', async () => {

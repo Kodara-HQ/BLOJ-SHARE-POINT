@@ -1,0 +1,27 @@
+import { can, canCompanyWide } from '../../auth/permissions';
+import type { Me } from '../../auth/types';
+
+export interface AdminTab {
+  to: string;
+  label: string;
+  visible: (me: Me) => boolean;
+}
+
+export const ADMIN_TABS: readonly AdminTab[] = [
+  { to: '/admin/users', label: 'Users', visible: (me) => canCompanyWide(me, 'admin.users.manage') },
+  {
+    to: '/admin/departments',
+    label: 'Departments',
+    visible: (me) => can(me, 'admin.departments.manage', 'admin.department_members.manage'),
+  },
+  {
+    to: '/admin/groups',
+    label: 'Groups',
+    visible: (me) => can(me, 'admin.users.manage', 'admin.department_members.manage'),
+  },
+  {
+    to: '/admin/roles',
+    label: 'Roles & permissions',
+    visible: (me) => can(me, 'admin.users.manage', 'admin.roles.manage', 'admin.departments.manage'),
+  },
+];

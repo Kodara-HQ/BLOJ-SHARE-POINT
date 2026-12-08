@@ -107,7 +107,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     to: '/admin',
     label: 'Administration',
     icon: Settings,
-    phase: 9,
+    phase: 3,
     description: 'Users, departments, permissions, audit and system settings.',
     group: 'admin',
   },
