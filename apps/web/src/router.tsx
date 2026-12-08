@@ -15,6 +15,15 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { LoginPage } from './pages/auth/LoginPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { DashboardPage } from './pages/DashboardPage';
+import {
+  DepartmentLibrariesPage,
+  FavouritesPage,
+  FolderPage,
+  LibraryRootPage,
+  RecentPage,
+  RecycleBinPage,
+  SearchPage,
+} from './pages/library/LibraryPages';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SectionPage } from './pages/SectionPage';
 
@@ -45,6 +54,14 @@ export const routes: RouteObject[] = [
         element: <AppShell />,
         children: [
           { index: true, element: <DashboardPage /> },
+          { path: 'my-documents', element: <LibraryRootPage type="personal" title="My Documents" /> },
+          { path: 'company', element: <LibraryRootPage type="company" title="Company Documents" /> },
+          { path: 'departments', element: <DepartmentLibrariesPage /> },
+          { path: 'folders/:uuid', element: <FolderPage /> },
+          { path: 'recent', element: <RecentPage /> },
+          { path: 'favourites', element: <FavouritesPage /> },
+          { path: 'recycle-bin', element: <RecycleBinPage /> },
+          { path: 'search', element: <SearchPage /> },
           { path: 'account/profile', element: <ProfilePage /> },
           { path: 'account/security', element: <SecurityPage /> },
           {
@@ -61,7 +78,8 @@ export const routes: RouteObject[] = [
               { path: 'roles', element: tab('/admin/roles', <RolesPage />) },
             ],
           },
-          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.to !== '/admin').map((item) => ({
+          // Sections whose phase hasn't been built yet show a placeholder.
+          ...NAV_ITEMS.filter((item) => item.to !== '/' && item.phase > 4).map((item) => ({
             path: `${item.to.slice(1)}/*`,
             element: <SectionPage item={item} />,
           })),

@@ -9,6 +9,11 @@ const STYLES = {
     icon: CheckCircle2,
     iconColor: 'text-emerald-600',
   },
+  warning: {
+    box: 'border-amber-200 bg-amber-50 text-amber-900',
+    icon: AlertTriangle,
+    iconColor: 'text-amber-600',
+  },
   info: { box: 'border-brand-100 bg-brand-50 text-slate-800', icon: Info, iconColor: 'text-brand-600' },
 } as const;
 

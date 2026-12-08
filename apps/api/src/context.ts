@@ -4,6 +4,8 @@ import type { Logger } from './lib/logger.js';
 import { createMailer, type Mailer } from './lib/mailer.js';
 import { AuditService } from './modules/audit/audit.service.js';
 import { TokenService } from './modules/auth/tokens.js';
+import { ClamdScanner, DisabledScanner, type VirusScanner } from './modules/library/scanner.js';
+import { StorageService } from './modules/library/storage.service.js';
 import { SettingsService } from './modules/settings/settings.service.js';
 
 /** Shared services handed to every module. Built once at boot (or per test). */
@@ -16,6 +18,8 @@ export interface AppContext {
   audit: AuditService;
   tokens: TokenService;
   mfaKey: Buffer;
+  storage: StorageService;
+  scanner: VirusScanner;
 }
 
 export function createContext(
@@ -46,5 +50,11 @@ export function createContext(
     audit: overrides.audit ?? new AuditService(db, logger),
     tokens: overrides.tokens ?? new TokenService(env.JWT_ACCESS_SECRET, env.ACCESS_TOKEN_TTL_SECONDS),
     mfaKey: overrides.mfaKey ?? Buffer.from(env.MFA_ENCRYPTION_KEY, 'base64'),
+    storage: overrides.storage ?? new StorageService(env.STORAGE_ROOT),
+    scanner:
+      overrides.scanner ??
+      (env.CLAMAV_ENABLED
+        ? new ClamdScanner(env.CLAMAV_HOST, env.CLAMAV_PORT, env.CLAMAV_TIMEOUT_MS)
+        : new DisabledScanner()),
   };
 }

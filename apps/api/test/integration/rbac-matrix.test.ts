@@ -23,6 +23,11 @@ import {
 } from '../../src/modules/rbac/policy.js';
 import { loadPrincipal, type Principal } from '../../src/modules/rbac/principal.js';
 import { visibleDocumentsQuery, visibleFoldersQuery } from '../../src/modules/rbac/visibility.js';
+import {
+  PermissionResolver,
+  type DocumentPermissionRow,
+  type FolderPermissionRow,
+} from '../../src/modules/library/permissions.js';
 import { createDocument, createFolder, departmentId, type TestFolder } from '../helpers/library.js';
 import { createTestUser, hasTestDb, openTestDb, resetData } from '../helpers/testDb.js';
 
@@ -106,6 +111,42 @@ async function assertAgreement(db: Knex, userIds: number[]): Promise<void> {
       await visibleFoldersQuery(db, p).select<{ id: number }[]>('f.id').orderBy('f.id')
     ).map((r) => r.id);
     expect(sqlFolders, `folders visible to user ${userId}`).toEqual(foldersByCode.sort((a, b) => a - b));
+
+    // The batch resolver used by list endpoints must give exactly the single-item answer,
+    // including for items in the Recycle Bin.
+    const resolver = new PermissionResolver(db, p);
+    const allDocs = await db('documents').select<DocumentPermissionRow[]>(
+      'id',
+      'folder_id',
+      'owner_id',
+      'department_id',
+      'is_locked',
+      'deleted_at',
+    );
+    const batchDocs = await resolver.forDocuments(allDocs);
+    for (const d of allDocs) {
+      const single = effectivePermissions(p, (await loadDocumentContext(db, d.id))!);
+      expect([...batchDocs.get(d.id)!].sort(), `batch permissions for document ${d.id}`).toEqual(
+        [...single].sort(),
+      );
+    }
+    const allFolders = await db('folders').select<FolderPermissionRow[]>(
+      'id',
+      'parent_id',
+      'owner_id',
+      'library_type',
+      'department_id',
+      'inherit_permissions',
+      'is_confidential',
+      'deleted_at',
+    );
+    const batchFolders = await resolver.forFolders(allFolders);
+    for (const f of allFolders) {
+      const single = effectivePermissions(p, (await loadFolderContext(db, f.id))!);
+      expect([...batchFolders.get(f.id)!].sort(), `batch permissions for folder ${f.id}`).toEqual(
+        [...single].sort(),
+      );
+    }
   }
 }
 

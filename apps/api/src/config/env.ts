@@ -51,6 +51,14 @@ const envSchema = z
       .string()
       .min(1)
       .refine((p) => path.isAbsolute(p), 'must be an absolute path'),
+
+    // Malware scanning of uploads (ClamAV clamd over TCP). Uploads fail closed when it is down.
+    CLAMAV_ENABLED: z
+      .preprocess(emptyToUndefined, z.enum(['true', 'false']).default('true'))
+      .transform((v) => v === 'true'),
+    CLAMAV_HOST: z.string().min(1).default('127.0.0.1'),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
+    CLAMAV_TIMEOUT_MS: z.coerce.number().int().min(1000).max(600_000).default(60_000),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && !env.DB_SSL_CA) {
@@ -59,6 +67,9 @@ const envSchema = z
         path: ['DB_SSL_CA'],
         message: 'is required in production (verified TLS to MySQL)',
       });
+    }
+    if (env.NODE_ENV === 'production' && !env.CLAMAV_ENABLED) {
+      ctx.addIssue({ code: 'custom', path: ['CLAMAV_ENABLED'], message: 'must be true in production' });
     }
     if (env.NODE_ENV === 'production' && !env.PUBLIC_BASE_URL.startsWith('https://')) {
       ctx.addIssue({ code: 'custom', path: ['PUBLIC_BASE_URL'], message: 'must use https in production' });

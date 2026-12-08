@@ -10,6 +10,7 @@ import { checkStorageWritable, ensureStorageLayout } from './modules/storage/pat
 import { meRouter } from './modules/users/me.routes.js';
 import { usersAdminRouter } from './modules/users/users.admin.routes.js';
 import { orgRouter } from './modules/org/org.routes.js';
+import { libraryRouter } from './modules/library/library.routes.js';
 import { APP_VERSION } from './version.js';
 
 async function main(): Promise<void> {
@@ -19,6 +20,8 @@ async function main(): Promise<void> {
   const db = createDb(env.DATABASE_URL, { poolMax: env.DB_POOL_MAX, sslCaPath: env.DB_SSL_CA, logger });
 
   const ctx = createContext(env, db, logger);
+  if (!env.CLAMAV_ENABLED)
+    logger.warn('CLAMAV_ENABLED=false: uploads are NOT scanned for malware (development only)');
 
   await ensureStorageLayout(
     env.STORAGE_ROOT,
@@ -29,12 +32,13 @@ async function main(): Promise<void> {
     env,
     logger,
     version: APP_VERSION,
-    routers: [authRouter(ctx), meRouter(ctx), usersAdminRouter(ctx), orgRouter(ctx)],
+    routers: [authRouter(ctx), meRouter(ctx), usersAdminRouter(ctx), orgRouter(ctx), libraryRouter(ctx)],
     readinessChecks: {
       database: async () => {
         await db.raw('SELECT 1');
       },
       storage: () => checkStorageWritable(env.STORAGE_ROOT),
+      ...(env.CLAMAV_ENABLED ? { malwareScanner: () => ctx.scanner.ping() } : {}),
     },
   });
 

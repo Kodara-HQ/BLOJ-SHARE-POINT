@@ -105,7 +105,7 @@ Points the algorithm above leaves open, settled in `apps/api/src/modules/rbac/` 
 
 - **Department membership** = the user's primary department ∪ every department they hold a department-scoped role in. Used for the confidential check (step 3) and for matching `department` principals in ACLs and shares.
 - **Company library, department scope:** only `view`, `download`, `upload`, `edit` are granted, and never on confidential company-library items.
-- **Owner rule** applies when the user holds any role other than `viewer`; a viewer-only owner gets nothing extra.
+- **Owner rule** applies when the user holds any role other than `viewer`; a viewer-only owner gets nothing extra. It includes `document.upload` (Phase 4), so owners can always add files to their own folders.
 - **Recycle Bin:** `{view, restore}` for the owner or anyone with `delete` on the item; nothing else.
 - **Locks** remove `edit`, `rename`, `move`, `delete`; Super and Company Administrators are exempt.
 - **ACL inheritance:** the walk includes the first folder with `inherit_permissions = 0` and stops above it. **Shares** apply from every ancestor regardless of inheritance (a share is an explicit, time-bound grant).
@@ -119,3 +119,16 @@ Points the algorithm above leaves open, settled in `apps/api/src/modules/rbac/` 
 - The last active Super Administrator can't be deactivated or lose the role.
 - The `super_admin` permission set is locked; a role can't be saved with an empty permission set.
 - Department codes `COMPANY` and `PERSONAL` are reserved; groups still referenced by permissions or shares can't be deleted.
+
+## 7. Implementation decisions (Phase 4 — library)
+
+Settled in `apps/api/src/modules/library/` and pinned by `test/integration/library.test.ts`:
+
+- **Library roots** are created on demand: one "My files" root per user, one company root, one root per active department. The `root_key` generated column has a unique index, so concurrent first requests can't create duplicates. Shared roots are owned by the oldest active Super Administrator.
+- **Preview** needs `view`; **download** needs `download`. Both go through 60-second signed links (`/api/v1/files/:token`). Download links work once; preview links can be reused until they expire. Permissions are checked again when a link is redeemed.
+- **Inline content** is never trusted. Images and text are served with a CSP `sandbox`. PDFs are served with `default-src 'none'; object-src 'self'` so the browser's PDF viewer works but no script runs in our origin.
+- **Move and copy** both need `move` on the item (the matrix treats them as one permission) and `upload` on the target folder. A folder can't be moved into itself or below itself, and copies are capped at 500 items.
+- **Uploads** go through an extension allow-list, a magic-byte check, then a ClamAV scan that fails closed (a 503 if the scanner is down). Only then is the file written, write-once, under `Documents/<area>/<uuid>/`. A department's quota is checked before the commit.
+- **New versions** need `edit` and the same extension. Restoring a version creates vN+1. Locked documents return 423. Approved documents go back to draft when they change.
+- **Recycle Bin:** restore returns an item to its original folder, or to its library root if that folder is gone. Names are numbered on a conflict. Permanent delete is limited to Super and Company Administrators, and is refused while approval records exist.
+- **Search and lists** reuse the SQL visibility predicate. Per-item permissions come from `PermissionResolver`. The RBAC matrix test checks that it agrees with the single-item engine.

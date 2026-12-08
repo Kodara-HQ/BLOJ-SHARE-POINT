@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Outlet } from 'react-router';
+import { UploadQueuePanel } from '../library/UploadQueuePanel';
 import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
@@ -21,6 +22,7 @@ export function AppShell() {
           <Outlet />
         </main>
       </div>
+      <UploadQueuePanel />
     </div>
   );
 }

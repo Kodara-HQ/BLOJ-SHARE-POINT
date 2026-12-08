@@ -48,9 +48,13 @@ export interface ItemContext {
   shares: readonly ShareEntry[];
 }
 
-/** What an owner may do with their own items (docs/03 "Owner rule"). */
+/**
+ * What an owner may do with their own items (docs/03 "Owner rule"). Upload is included so owners
+ * can add files and subfolders to their own folders, which is what makes "My files" usable.
+ */
 export const OWNER_PERMISSIONS: readonly DocumentPermission[] = [
   'document.view',
+  'document.upload',
   'document.edit',
   'document.download',
   'document.rename',
@@ -240,8 +244,15 @@ async function aclFor(db: Knex, documentId: number | null, chain: FolderRow[]): 
       if (included.length) q.orWhereIn('folder_id', [...distanceByFolder.keys()]);
     })
     .select<Record<string, number | null>[]>('*');
-  return rows.map((r) => ({
-    distance: r.document_id !== null ? 0 : (distanceByFolder.get(r.folder_id as number) ?? 0),
+  return rows.map((r) =>
+    toAclEntry(r, r.document_id !== null ? 0 : (distanceByFolder.get(r.folder_id as number) ?? 0)),
+  );
+}
+
+/** Maps a document_permissions row. */
+export function toAclEntry(r: Record<string, unknown>, distance: number): AclEntry {
+  return {
+    distance,
     principalUserId: r.principal_user_id as number | null,
     principalDepartmentId: r.principal_department_id as number | null,
     principalGroupId: r.principal_group_id as number | null,
@@ -249,7 +260,34 @@ async function aclFor(db: Knex, documentId: number | null, chain: FolderRow[]): 
     flags: Object.fromEntries(
       DOCUMENT_PERMISSIONS.map((perm) => [perm, Boolean(r[ACL_FLAG_COLUMNS[perm]])]),
     ) as AclEntry['flags'],
-  }));
+  };
+}
+
+export const SHARE_COLUMNS = [
+  'document_id',
+  'folder_id',
+  'target_user_id',
+  'target_department_id',
+  'target_group_id',
+  'can_view',
+  'can_edit',
+  'can_download',
+  'expires_at',
+  'revoked_at',
+] as const;
+
+/** Maps a document_shares row (selected with SHARE_COLUMNS). */
+export function toShareEntry(r: Record<string, unknown>): ShareEntry {
+  return {
+    targetUserId: r.target_user_id as number | null,
+    targetDepartmentId: r.target_department_id as number | null,
+    targetGroupId: r.target_group_id as number | null,
+    canView: Boolean(r.can_view),
+    canEdit: Boolean(r.can_edit),
+    canDownload: Boolean(r.can_download),
+    expiresAt: r.expires_at as Date | null,
+    revokedAt: r.revoked_at as Date | null,
+  };
 }
 
 async function sharesFor(db: Knex, documentId: number | null, folderIds: number[]): Promise<ShareEntry[]> {
@@ -259,37 +297,8 @@ async function sharesFor(db: Knex, documentId: number | null, folderIds: number[
       if (documentId !== null) q.orWhere('document_id', documentId);
       if (folderIds.length) q.orWhereIn('folder_id', folderIds);
     })
-    .select<
-      {
-        target_user_id: number | null;
-        target_department_id: number | null;
-        target_group_id: number | null;
-        can_view: number;
-        can_edit: number;
-        can_download: number;
-        expires_at: Date | null;
-        revoked_at: Date | null;
-      }[]
-    >(
-      'target_user_id',
-      'target_department_id',
-      'target_group_id',
-      'can_view',
-      'can_edit',
-      'can_download',
-      'expires_at',
-      'revoked_at',
-    );
-  return rows.map((r) => ({
-    targetUserId: r.target_user_id,
-    targetDepartmentId: r.target_department_id,
-    targetGroupId: r.target_group_id,
-    canView: Boolean(r.can_view),
-    canEdit: Boolean(r.can_edit),
-    canDownload: Boolean(r.can_download),
-    expiresAt: r.expires_at,
-    revokedAt: r.revoked_at,
-  }));
+    .select<Record<string, unknown>[]>(...SHARE_COLUMNS);
+  return rows.map(toShareEntry);
 }
 
 async function folderChain(db: Knex, folder: FolderRow): Promise<FolderRow[]> {
