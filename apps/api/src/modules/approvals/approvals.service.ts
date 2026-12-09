@@ -6,6 +6,7 @@ import { LibraryBase, locked, type Actor } from '../library/library.base.js';
 import { findDocument, type DocumentDto, type DocumentRow } from '../library/library.repo.js';
 import type { NotificationsService } from '../notifications/notifications.service.js';
 import { adminScope, type Principal } from '../rbac/principal.js';
+import { APPROVAL_COMPANY_ROLES, isStepAssignee } from '../rbac/policy.js';
 import {
   describeApprovers,
   WorkflowsService,
@@ -13,14 +14,17 @@ import {
   type ApproverDto,
 } from './workflows.service.js';
 
+/** Company-wide workflow administrators oversee every approval (records only). */
+function overseesApprovals(p: Principal): boolean {
+  return adminScope(p, 'admin.workflows.manage')?.scope === 'company';
+}
+
 export type ApprovalStatus = 'in_progress' | 'approved' | 'rejected' | 'changes_requested' | 'cancelled';
 export type StepStatus = 'waiting' | 'pending' | 'approved' | 'rejected' | 'changes_requested' | 'skipped';
 export type Decision = 'approve' | 'reject' | 'request_changes';
 export type Box = 'to-review' | 'mine' | 'all';
 
 const OPEN: ApprovalStatus[] = ['in_progress', 'changes_requested'];
-/** Company-level roles approve for every department. */
-const COMPANY_ROLES = new Set(['super_admin', 'company_admin']);
 
 interface ApprovalRow {
   id: number;
@@ -150,22 +154,7 @@ export class ApprovalsService extends LibraryBase {
 
   /** Whether `p` is one of the people a step is assigned to (ignores the submitter rule). */
   isAssignee(p: Principal, step: ApproverColumns): boolean {
-    if (!p.active) return false;
-    switch (step.approver_type) {
-      case 'user':
-      case 'department_head':
-        return step.approver_user_id === p.userId;
-      case 'group':
-        return step.approver_group_id !== null && p.groupIds.has(step.approver_group_id);
-      case 'role':
-        return p.roles.some(
-          (r) =>
-            r.roleId === step.approver_role_id &&
-            (step.approver_department_id === null ||
-              COMPANY_ROLES.has(r.code) ||
-              (r.departmentId ?? p.primaryDepartmentId) === step.approver_department_id),
-        );
-    }
+    return isStepAssignee(p, step);
   }
 
   /** Active users a step is assigned to (for notifications and the "nobody can approve" check). */
@@ -192,7 +181,7 @@ export class ApprovalsService extends LibraryBase {
           const dept = step.approver_department_id;
           q.where((w) =>
             w
-              .whereIn('r.code', [...COMPANY_ROLES])
+              .whereIn('r.code', [...APPROVAL_COMPANY_ROLES])
               .orWhere('ur.department_id', dept)
               .orWhere((x) => x.whereNull('ur.department_id').where('u.department_id', dept)),
           );
@@ -221,13 +210,16 @@ export class ApprovalsService extends LibraryBase {
       .select<StepRow[]>(...STEP_COLUMNS);
   }
 
-  /** Loads an approval the principal may see: anyone who can view the document, plus the submitter. */
+  /**
+   * Loads an approval the principal may see: anyone who can view the document, the submitter,
+   * and company-wide workflow administrators (who see the approval record, not the document).
+   */
   private async visible(p: Principal, uuid: string) {
     const approval = await this.approvalRow({ uuid });
     if (!approval) throw notFound('APPROVAL_NOT_FOUND', 'Approval not found');
     const doc = (await findDocument(this.db, { id: approval.document_id }))!;
     const perms = await this.resolver(p).document(doc);
-    if (approval.submitted_by !== p.userId && !perms.has('document.view')) {
+    if (approval.submitted_by !== p.userId && !perms.has('document.view') && !overseesApprovals(p)) {
       throw notFound('APPROVAL_NOT_FOUND', 'Approval not found');
     }
     return { approval, doc, perms };
@@ -684,7 +676,7 @@ export class ApprovalsService extends LibraryBase {
         const step = steps.find((s) => s.approval_id === r.id && s.step_order === r.current_step_order);
         if (!step || !this.isAssignee(p, step)) continue;
       }
-      if (r.submitted_by !== p.userId) {
+      if (r.submitted_by !== p.userId && box !== 'all') {
         const doc = await findDocument(this.db, { id: r.document_id });
         if (!doc || !(await resolver.document(doc)).has('document.view')) continue;
       }

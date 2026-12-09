@@ -11,6 +11,7 @@ import {
   type RoleCode,
   ROLE_CODES,
 } from '@dmcs/shared';
+import { randomUUID } from 'node:crypto';
 import type { Knex } from 'knex';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -391,6 +392,87 @@ describe.skipIf(!hasTestDb)('RBAC matrix (policy engine + SQL, MySQL)', () => {
       );
       expect(admin.has('document.edit')).toBe(true);
       await assertAgreement(db, [actors.employee, actors.dept_head, actors.company_admin]);
+    });
+
+    it('only Super Admin sees other departments; a Company Admin is limited to their own', async () => {
+      const admin = await loadPrincipal(db, actors.company_admin);
+      expect(effectivePermissions(admin, (await loadDocumentContext(db, items.other_department))!).size).toBe(
+        0,
+      );
+      expect(effectivePermissions(admin, (await loadDocumentContext(db, items.same_department))!)).toContain(
+        'document.edit',
+      );
+      expect(effectivePermissions(admin, (await loadDocumentContext(db, items.company_library))!)).toContain(
+        'document.view',
+      );
+      const visible = await visibleIds(db, admin);
+      expect(visible).not.toContain(items.other_department);
+      expect(visible).toContain(items.same_department);
+      const superAdmin = await loadPrincipal(db, actors.super_admin);
+      expect(await visibleIds(db, superAdmin)).toContain(items.other_department);
+    });
+
+    it('approvers can read a document under review, and decided approvers keep that access', async () => {
+      const ops = await createTestUser(db, { departmentCode: 'OPS' });
+      const doc = await createDocument(db, { folder: hrRoot, ownerId: hrUser });
+      const [versionId] = await db('document_versions').insert({
+        document_id: doc,
+        version_number: 1,
+        storage_path: `x/${randomUUID()}`,
+        original_filename: 'a.docx',
+        size_bytes: 1,
+        sha256: '0'.repeat(64),
+        mime_type: 'application/octet-stream',
+        source: 'upload',
+      });
+      const [workflowId] = await db('approval_workflows').insert({ name: `wf-${randomUUID()}` });
+      const companyAdminRole = (await db('roles')
+        .where({ code: 'company_admin' })
+        .first<{ id: number }>('id'))!.id;
+      const [approvalId] = await db('approvals').insert({
+        uuid: randomUUID(),
+        document_id: doc,
+        version_id: versionId,
+        workflow_id: workflowId,
+        submitted_by: hrUser,
+        title: 'Review',
+        submitted_at: new Date(),
+      });
+      await db('approval_steps').insert([
+        {
+          approval_id: approvalId,
+          step_order: 1,
+          name: 'Ops',
+          approver_type: 'user',
+          approver_user_id: ops.id,
+          status: 'pending',
+        },
+        {
+          approval_id: approvalId,
+          step_order: 2,
+          name: 'Admin',
+          approver_type: 'role',
+          approver_role_id: companyAdminRole,
+        },
+      ]);
+      const read = ['document.download', 'document.view'];
+      const perms = async (userId: number) =>
+        [
+          ...effectivePermissions(await loadPrincipal(db, userId), (await loadDocumentContext(db, doc))!),
+        ].sort();
+      expect(await perms(ops.id)).toEqual(read);
+      expect(await perms(actors.company_admin)).toEqual(read);
+      expect(await perms(finColleague)).toEqual([]);
+      await assertAgreement(db, [ops.id, actors.company_admin, finColleague]);
+
+      // Once the approval closes, only those who decided a step keep read access.
+      await db('approval_steps')
+        .where({ approval_id: approvalId, step_order: 1 })
+        .update({ status: 'approved', decided_by: ops.id });
+      await db('approvals').where({ id: approvalId }).update({ status: 'rejected' });
+      expect(await perms(ops.id)).toEqual(read);
+      expect(await perms(actors.company_admin)).toEqual([]);
+      await assertAgreement(db, [ops.id, actors.company_admin]);
     });
 
     it('a deactivated user can do nothing', async () => {

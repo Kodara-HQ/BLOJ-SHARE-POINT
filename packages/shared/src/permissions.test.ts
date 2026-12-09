@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_ROLE_PERMISSIONS, PERMISSION_CODES, ROLE_CODES, ROLES } from './permissions.js';
+import {
+  DEFAULT_ROLE_PERMISSIONS,
+  DOCUMENT_PERMISSIONS,
+  PERMISSION_CODES,
+  ROLE_CODES,
+  ROLES,
+} from './permissions.js';
 
 describe('default role matrix', () => {
   it('defines every role', () => {
@@ -29,6 +35,14 @@ describe('default role matrix', () => {
     ]) {
       expect(grants).not.toHaveProperty(code);
     }
+  });
+
+  it('limits company_admin documents to their own department; only super_admin is company-wide', () => {
+    for (const perm of DOCUMENT_PERMISSIONS) {
+      expect(DEFAULT_ROLE_PERMISSIONS.company_admin[perm]).toBe('department');
+      expect(DEFAULT_ROLE_PERMISSIONS.super_admin[perm]).toBe('company');
+    }
+    expect(DEFAULT_ROLE_PERMISSIONS.company_admin['admin.users.manage']).toBe('company');
   });
 
   it('matches docs/03 for employee and viewer', () => {

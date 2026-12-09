@@ -137,7 +137,12 @@ export class FoldersService extends LibraryBase {
     const resolver = this.resolver(p);
     const dtos = await this.presenter(resolver).folders(rows);
     const byUuid = new Map(rows.map((r) => [r.uuid, r]));
-    return dtos.map((root) => {
+    // Department libraries are listed only to people who can open them (their own department,
+    // Super Admin, or someone given access by an explicit permission).
+    const visible = dtos.filter(
+      (root) => root.library !== 'department' || root.effectivePermissions.includes('document.view'),
+    );
+    return visible.map((root) => {
       const row = byUuid.get(root.uuid)!;
       return {
         type: root.library,

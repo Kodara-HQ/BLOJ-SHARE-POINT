@@ -166,6 +166,29 @@ describe.skipIf(!hasTestDb)('library & storage (HTTP + MySQL)', () => {
       ).toBe(2 + DEFAULT_DEPARTMENTS.length);
     });
 
+    it('lists only your own department library; Super Admin sees every department', async () => {
+      const departmentLibraries = async (a: Awaited<ReturnType<typeof actor>>) =>
+        ((await a.get('/libraries')).body as { type: string; name: string }[])
+          .filter((l) => l.type === 'department')
+          .map((l) => l.name);
+      // Kojo in Safety sees only Safety (plus his own files and the company library).
+      const kojo = await actor([{ code: 'employee' }], 'SAF');
+      const kojoLibs = ((await kojo.get('/libraries')).body as { type: string; name: string }[]).map(
+        (l) => `${l.type}:${l.name}`,
+      );
+      expect(kojoLibs).toEqual(['personal:My files', 'company:Company documents', 'department:Safety']);
+      // A Company Admin is limited to their own department's documents too.
+      expect(await departmentLibraries(await actor([{ code: 'company_admin' }], 'ADM'))).toEqual([
+        'Administration',
+      ]);
+      expect(await departmentLibraries(await actor([{ code: 'super_admin' }], 'ADM'))).toHaveLength(
+        DEFAULT_DEPARTMENTS.length,
+      );
+      // Opening another department's library directly is refused as "not found".
+      const finRoot = await library(await actor(), 'department');
+      expect((await kojo.get(`/folders/${finRoot}`)).status).toBe(404);
+    });
+
     it('creates, renames and rejects bad or duplicate folder names', async () => {
       const a = await actor();
       const root = await library(a, 'department');

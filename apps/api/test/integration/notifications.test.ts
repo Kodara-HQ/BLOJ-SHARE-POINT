@@ -159,7 +159,8 @@ describe.skipIf(!hasTestDb)('notifications, realtime and audit (HTTP + MySQL)', 
     const leaver = await actor(undefined, 'FIN', 'Yaw');
     const hr = await actor(undefined, 'HR', 'Efua');
     const hr2 = await actor(undefined, 'HR', 'Abena');
-    const admin = await actor([{ code: 'company_admin' }], 'ADM', 'Admin');
+    // Super Admin: the only role that manages documents in every department.
+    const admin = await actor([{ code: 'super_admin' }], 'ADM', 'Admin');
 
     // A folder owned by `owner`, followed (favourited) by `follower` and `leaver`.
     const folder = await owner.post('/folders', { parentUuid: await deptRoot(owner), name: 'Reports' });
@@ -414,7 +415,8 @@ describe.skipIf(!hasTestDb)('notifications, realtime and audit (HTTP + MySQL)', 
     const owner = await actor();
     const colleague = await actor();
     const outsider = await actor(undefined, 'HR');
-    const admin = await actor([{ code: 'company_admin' }], 'ADM');
+    const admin = await actor([{ code: 'super_admin' }], 'ADM');
+    const companyAdmin = await actor([{ code: 'company_admin' }], 'ADM');
     const docUuid = await upload(owner, await deptRoot(owner));
     await owner.upload(`/documents/${docUuid}/versions`, 'report.pdf', PDF(3));
     await owner.post('/shares', {
@@ -435,6 +437,8 @@ describe.skipIf(!hasTestDb)('notifications, realtime and audit (HTTP + MySQL)', 
     expect(seen.body[0]).not.toHaveProperty('ip');
     const managed = await admin.get(q);
     expect(managed.body.map((e: { action: string }) => e.action)).toContain('share.created');
+    // A Company Admin outside the department can't see the item at all.
+    expect((await companyAdmin.get(q)).status).toBe(404);
     expect((await actor(undefined, 'IT').then((x) => x.get(q))).status).toBe(404);
     expect((await colleague.get('/activity?entityType=user&entityUuid=' + docUuid)).status).toBe(400);
   });

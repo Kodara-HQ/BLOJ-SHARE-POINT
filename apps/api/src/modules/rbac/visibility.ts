@@ -11,9 +11,11 @@ import { DOCUMENT_PERMISSIONS, type DocumentPermission } from '@dmcs/shared';
 import type { Knex } from 'knex';
 import {
   ACL_FLAG_COLUMNS,
+  APPROVAL_COMPANY_ROLES,
   COMPANY_LIBRARY_DEPARTMENT_PERMISSIONS,
   isLockExempt,
   LOCK_REMOVES,
+  OPEN_APPROVAL_STATUSES,
   ownerRuleApplies,
 } from './policy.js';
 import { isDocumentPermission, type Principal } from './principal.js';
@@ -112,6 +114,45 @@ function grantRules(q: Knex.QueryBuilder, p: Principal, kind: Kind, s: GrantSumm
         .where((flags) => {
           for (const col of s.aclColumns) flags.orWhere(`dp.${col}`, 1);
         });
+    });
+  }
+
+  // Approvers of an open approval on the document (policy rule 6b).
+  if (kind === 'document') {
+    q.orWhereExists((sub) => {
+      sub
+        .select('s.id')
+        .from('approval_steps as s')
+        .join('approvals as a', 'a.id', 's.approval_id')
+        .whereRaw('a.document_id = d.id')
+        .where((any) =>
+          any.where('s.decided_by', p.userId).orWhere((openStep) =>
+            openStep.whereIn('a.status', OPEN_APPROVAL_STATUSES).where((who) => {
+              who.where((u) =>
+                u
+                  .whereIn('s.approver_type', ['user', 'department_head'])
+                  .where('s.approver_user_id', p.userId),
+              );
+              if (p.groupIds.size) {
+                who.orWhere((g) =>
+                  g.where('s.approver_type', 'group').whereIn('s.approver_group_id', [...p.groupIds]),
+                );
+              }
+              for (const r of p.roles) {
+                who.orWhere((rq) => {
+                  rq.where('s.approver_type', 'role').where('s.approver_role_id', r.roleId);
+                  if (!APPROVAL_COMPANY_ROLES.has(r.code)) {
+                    const dept = r.departmentId ?? p.primaryDepartmentId;
+                    rq.where((d) => {
+                      d.whereNull('s.approver_department_id');
+                      if (dept !== null) d.orWhere('s.approver_department_id', dept);
+                    });
+                  }
+                });
+              }
+            }),
+          ),
+        );
     });
   }
 

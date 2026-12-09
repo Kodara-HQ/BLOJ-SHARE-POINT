@@ -12,6 +12,7 @@ export const DEFAULT_DEPARTMENTS: readonly DepartmentDefinition[] = [
   { code: 'OPS', name: 'Operations' },
   { code: 'PRC', name: 'Procurement' },
   { code: 'MGT', name: 'Management' },
+  { code: 'SAF', name: 'Safety' },
 ];
 
 export const DEPARTMENT_CODE_PATTERN = /^[A-Z0-9_]{2,16}$/;

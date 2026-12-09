@@ -37,7 +37,7 @@
 D:\CompanyWorkspace\
 ├── Documents\                 # immutable version blobs, grouped by owning department
 │   ├── HR\<doc-uuid>\v0001-<rand>.docx
-│   ├── FIN\…  ADM\…  IT\…  OPS\…  PRC\…  MGT\…
+│   ├── FIN\…  ADM\…  IT\…  OPS\…  PRC\…  MGT\…  SAF\…
 │   ├── COMPANY\…              # company-wide library
 │   └── PERSONAL\<user-id>\…   # "My Documents"
 ├── Temporary\

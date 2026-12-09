@@ -20,20 +20,22 @@ Legend: **C** = company-wide · **D** = own department · **O** = own items only
 
 | Permission | Super Admin | Company Admin | Dept Head | Dept Admin | Employee | Viewer |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| View | C⁺ | C | D | D | D | D |
-| Upload / create | C⁺ | C | D | D | D | — |
-| Edit (ONLYOFFICE) | C⁺ | C | D | D | D | — |
-| Download | C⁺ | C | D | D | D | — |
-| Delete (to Recycle Bin) | C⁺ | C | D | D | O | — |
-| Rename | C⁺ | C | D | D | O | — |
-| Move / copy | C⁺ | C | D | D | O | — |
-| Share (internal) | C⁺ | C | D | D | O | — |
-| Approve | C⁺ | C | D | — | — | — |
-| Manage permissions | C⁺ | C | D | D | — | — |
-| Restore previous versions | C⁺ | C | D | D | O | — |
+| View | C⁺ | D | D | D | D | D |
+| Upload / create | C⁺ | D | D | D | D | — |
+| Edit (ONLYOFFICE) | C⁺ | D | D | D | D | — |
+| Download | C⁺ | D | D | D | D | — |
+| Delete (to Recycle Bin) | C⁺ | D | D | D | O | — |
+| Rename | C⁺ | D | D | D | O | — |
+| Move / copy | C⁺ | D | D | D | O | — |
+| Share (internal) | C⁺ | D | D | D | O | — |
+| Approve | C⁺ | D | D | — | — | — |
+| Manage permissions | C⁺ | D | D | D | — | — |
+| Restore previous versions | C⁺ | D | D | D | O | — |
 | External share links* | C⁺ | — | — | — | — | — |
 
 ⁺ includes confidential folders. \* Only when `external_sharing_enabled = true`. Super Admin can grant `sharing.external` to other roles.
+
+**Departmental access.** Documents are departmental: people see their own department's library, the shared company library, their own My Documents, and anything shared with them or assigned to them for approval. **Only the Super Admin sees every department.** A Company Administrator manages users, departments and workflows company-wide, but their document access is limited to their own department like everyone else (migration `0012_department_scoped_admin`). The Libraries list shows only department libraries the person can open.
 
 **Owner rule:** the owner of an item has View, Edit, Download, Rename, Move, Delete, Share and Restore on it, unless their role is Viewer. This is what makes "My Documents" work.
 
@@ -81,6 +83,8 @@ effective(user, item) -> Set<Action>
        (user | user.department | user's groups | user's roles) -> add its true flags
 6. Shares: for each document_shares row on item or ancestor folders,
      not revoked, (expires_at is null or > now), target matches -> add view / edit / download
+6b. Approvers: if the user is assigned to any step of an open approval on the document,
+     or decided a step of any approval on it -> add view / download
 7. Locks: if item.is_locked (e.g. under approval with lock) -> remove {edit, rename, move, delete}
            unless user is super_admin/company_admin
 8. Dependencies: edit ⇒ view; download ⇒ view; anything ⇒ view (no action without visibility)
@@ -156,7 +160,7 @@ Settled in `apps/api/src/modules/approvals/` and pinned by `test/integration/app
 - **Who decides.** Only the current step's eligible approvers, never the submitter (`SELF_APPROVAL`). For a role step with a department, the role must be held in that department (Super and Company Administrators qualify everywhere). One approval per step moves it on. Reject and Request changes need a comment.
 - **Locking.** If the workflow says so, the document is locked with the reason "Under approval: <title>", and only that lock is released when the run ends. Approving sets `documents.status = approved` unless the document changed in the meantime. Any later version drops it back to `draft`; the version list keeps an "Approved" mark on the version that was approved.
 - **Resubmit** (submitter only, after Request changes) binds the newest version and starts again from step 1. **Cancel**: the submitter or a workflow administrator.
-- **Visibility.** An approval is visible to anyone who can view its document, plus the submitter. The `all` box needs `admin.workflows.manage`.
+- **Visibility.** An approval is visible to anyone who can view its document, plus the submitter. Approvers can read (view and download) the document while the approval is open, even outside their department, and keep that read access for approvals in which they decided a step (§4 rule 6b). Company-wide workflow administrators see every approval record and the `all` box, but the document itself only if they can open it.
 - **Notifications** are written to the `notifications` table on every transition (the actor is never notified). Delivering them (bell, email, live updates) is Phase 8, as are reminders and escalation for overdue steps.
 
 ## 10. Implementation decisions (Phase 8 — notifications and audit)

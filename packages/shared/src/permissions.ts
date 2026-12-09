@@ -32,7 +32,7 @@ export const ROLES: readonly RoleDefinition[] = [
     code: 'company_admin',
     name: 'Company Administrator',
     rankLevel: 80,
-    description: 'Manages users, departments, workflows and all non-confidential content',
+    description: 'Manages users, departments and workflows; documents in their own department only',
   },
   {
     code: 'dept_head',
@@ -147,10 +147,15 @@ const companyAdminExcluded: PermissionCode[] = [
 /** Default role → permission → scope matrix (docs/03 §2–3). */
 export const DEFAULT_ROLE_PERMISSIONS: RolePermissionMatrix = {
   super_admin: allWith(PERMISSION_CODES, 'company'),
-  company_admin: allWith(
-    PERMISSION_CODES.filter((c) => !companyAdminExcluded.includes(c)),
-    'company',
-  ),
+  // Only Super Admin sees every department's documents; Company Admin's document access is
+  // limited to their own department, while their administration rights stay company-wide.
+  company_admin: {
+    ...allWith(
+      PERMISSION_CODES.filter((c) => !companyAdminExcluded.includes(c)),
+      'company',
+    ),
+    ...allWith(DOCUMENT_PERMISSIONS, 'department'),
+  },
   dept_head: {
     ...allWith(DOCUMENT_PERMISSIONS, 'department'),
     'admin.department_members.manage': 'department',

@@ -12,6 +12,41 @@ export type DocumentAction = DocumentPermission | 'document.restore';
 
 export type LibraryType = 'personal' | 'department' | 'company';
 
+/** Who an approval step is assigned to (approval_steps / workflow step columns). */
+export interface StepAssignment {
+  approver_type: 'user' | 'role' | 'group' | 'department_head';
+  approver_role_id: number | null;
+  approver_user_id: number | null;
+  approver_group_id: number | null;
+  approver_department_id: number | null;
+}
+
+/** Roles that approve role-assigned steps for every department. */
+export const APPROVAL_COMPANY_ROLES: ReadonlySet<string> = new Set(['super_admin', 'company_admin']);
+
+/** Approvals whose reviewers may read the document (docs/03 §4 rule 6b). */
+export const OPEN_APPROVAL_STATUSES = ['in_progress', 'changes_requested'] as const;
+
+/** Whether `p` is one of the people a step is assigned to (ignores the submitter rule). */
+export function isStepAssignee(p: Principal, step: StepAssignment): boolean {
+  if (!p.active) return false;
+  switch (step.approver_type) {
+    case 'user':
+    case 'department_head':
+      return step.approver_user_id === p.userId;
+    case 'group':
+      return step.approver_group_id !== null && p.groupIds.has(step.approver_group_id);
+    case 'role':
+      return p.roles.some(
+        (r) =>
+          r.roleId === step.approver_role_id &&
+          (step.approver_department_id === null ||
+            APPROVAL_COMPANY_ROLES.has(r.code) ||
+            (r.departmentId ?? p.primaryDepartmentId) === step.approver_department_id),
+      );
+  }
+}
+
 export interface AclEntry {
   /** 0 = the item itself, 1 = its folder (or parent folder), … */
   distance: number;
@@ -46,6 +81,8 @@ export interface ItemContext {
   acl: readonly AclEntry[];
   /** Shares on the item and all of its ancestors. */
   shares: readonly ShareEntry[];
+  /** Documents only: the steps of open approvals on it, whose assignees may read it. */
+  reviewSteps?: readonly StepAssignment[];
 }
 
 /**
@@ -172,6 +209,13 @@ function livePermissions(p: Principal, item: ItemContext, now: Date): Set<Docume
     if (s.canView) result.add('document.view');
     if (s.canEdit) result.add('document.edit');
     if (s.canDownload) result.add('document.download');
+  }
+
+  // 6b. Approvers: people a step of an open approval is assigned to can read the document,
+  // even outside their department, so they can review it.
+  if (item.reviewSteps?.some((s) => isStepAssignee(p, s))) {
+    result.add('document.view');
+    result.add('document.download');
   }
 
   // 7. Locks.
@@ -342,6 +386,50 @@ export async function loadFolderContext(db: Knex, folderId: number): Promise<Ite
   };
 }
 
+/**
+ * Approval steps that give read access to each document, keyed by document id: every step of
+ * an open approval, plus (as a 'user' step) each step someone has already decided, so
+ * reviewers can look back at what they approved.
+ */
+export async function reviewStepsFor(
+  db: Knex,
+  documentIds: readonly number[],
+): Promise<Map<number, StepAssignment[]>> {
+  const result = new Map<number, StepAssignment[]>();
+  if (!documentIds.length) return result;
+  const rows = await db('approval_steps as s')
+    .join('approvals as a', 'a.id', 's.approval_id')
+    .whereIn('a.document_id', documentIds)
+    .where((w) => w.whereIn('a.status', OPEN_APPROVAL_STATUSES).orWhereNotNull('s.decided_by'))
+    .select<(StepAssignment & { document_id: number; status: string; decided_by: number | null })[]>(
+      'a.document_id',
+      'a.status',
+      's.decided_by',
+      's.approver_type',
+      's.approver_role_id',
+      's.approver_user_id',
+      's.approver_group_id',
+      's.approver_department_id',
+    );
+  const open = new Set<string>(OPEN_APPROVAL_STATUSES);
+  for (const r of rows) {
+    const { document_id, status, decided_by, ...step } = r;
+    const list = result.get(document_id) ?? [];
+    if (open.has(status)) list.push(step);
+    if (decided_by !== null) {
+      list.push({
+        approver_type: 'user',
+        approver_user_id: decided_by,
+        approver_role_id: null,
+        approver_group_id: null,
+        approver_department_id: null,
+      });
+    }
+    result.set(document_id, list);
+  }
+  return result;
+}
+
 export async function loadDocumentContext(db: Knex, documentId: number): Promise<ItemContext | null> {
   const doc = await db('documents').where({ id: documentId }).first<
     | {
@@ -360,13 +448,14 @@ export async function loadDocumentContext(db: Knex, documentId: number): Promise
     .first(...FOLDER_COLUMNS);
   if (!folder) return null;
   const chain = await folderChain(db, folder);
-  const [acl, shares] = await Promise.all([
+  const [acl, shares, reviewSteps] = await Promise.all([
     aclFor(db, doc.id, chain),
     sharesFor(
       db,
       doc.id,
       chain.map((f) => f.id),
     ),
+    reviewStepsFor(db, [doc.id]),
   ]);
   return {
     kind: 'document',
@@ -379,5 +468,6 @@ export async function loadDocumentContext(db: Knex, documentId: number): Promise
     locked: Boolean(doc.is_locked),
     acl,
     shares,
+    reviewSteps: reviewSteps.get(doc.id) ?? [],
   };
 }

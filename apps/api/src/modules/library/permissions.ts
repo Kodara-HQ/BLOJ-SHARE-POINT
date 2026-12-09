@@ -9,6 +9,7 @@ import { forbidden, notFound } from '../../lib/errors.js';
 import {
   effectivePermissions,
   loadFolderContext,
+  reviewStepsFor,
   SHARE_COLUMNS,
   toAclEntry,
   toShareEntry,
@@ -111,10 +112,11 @@ export class PermissionResolver {
   }
 
   async documentContexts(rows: readonly DocumentPermissionRow[]): Promise<Map<number, ItemContext>> {
-    const own = await this.ownRows(
-      'document',
-      rows.map((r) => r.id),
-    );
+    const ids = rows.map((r) => r.id);
+    const [own, reviewSteps] = await Promise.all([
+      this.ownRows('document', ids),
+      reviewStepsFor(this.db, ids),
+    ]);
     const result = new Map<number, ItemContext>();
     for (const r of rows) {
       const folder = await this.folderContext(r.folder_id);
@@ -130,6 +132,7 @@ export class PermissionResolver {
         locked: Boolean(r.is_locked),
         acl: [...(own.acl.get(r.id) ?? []), ...folder.acl.map((e) => ({ ...e, distance: e.distance + 1 }))],
         shares: [...(own.shares.get(r.id) ?? []), ...folder.shares],
+        reviewSteps: reviewSteps.get(r.id) ?? [],
       });
     }
     return result;
