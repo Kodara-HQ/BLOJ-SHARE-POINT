@@ -5,6 +5,7 @@ import { useApprovalCount } from '../../api/approvals';
 import { useUnreadCount } from '../../api/notifications';
 import { useMe } from '../../auth/context';
 import { canSeeAdministration } from '../../auth/permissions';
+import { APP_NAME } from '../../brand';
 import { NAV_ITEMS, type NavItem } from './navigation';
 
 interface SidebarProps {
@@ -88,7 +89,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 px-4">
           <div className="flex items-center gap-2 font-semibold text-slate-900">
             <FileStack className="size-5 text-brand-600" aria-hidden />
-            Company Documents
+            {APP_NAME}
           </div>
           <button
             type="button"

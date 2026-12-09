@@ -30,7 +30,7 @@ const envSchema = z
         .refine((p) => path.isAbsolute(p), 'must be an absolute path')
         .optional(),
     ),
-    APP_NAME: z.string().min(1).default('Company Documents'),
+    APP_NAME: z.string().min(1).default('BLOJ Documents'),
 
     // Authentication
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
@@ -47,7 +47,7 @@ const envSchema = z
       .transform((v) => v === 'true'),
     SMTP_USER: optionalString,
     SMTP_PASS: optionalString,
-    MAIL_FROM: z.string().min(3).default('Company Documents <no-reply@localhost>'),
+    MAIL_FROM: z.string().min(3).default('BLOJ Documents <no-reply@localhost>'),
 
     STORAGE_ROOT: z
       .string()

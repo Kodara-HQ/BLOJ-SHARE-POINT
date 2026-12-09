@@ -1,5 +1,6 @@
 import { FileStack } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { APP_NAME } from '../../brand';
 
 export function AuthLayout({
   title,
@@ -15,7 +16,7 @@ export function AuthLayout({
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center justify-center gap-2 text-lg font-semibold text-slate-900">
           <FileStack className="size-6 text-brand-600" aria-hidden />
-          Company Documents
+          {APP_NAME}
         </div>
         <div className="rounded-[var(--radius-dialog)] border border-slate-200 bg-white p-6 shadow-sm">
           <h1 className="text-lg font-semibold text-slate-900">{title}</h1>

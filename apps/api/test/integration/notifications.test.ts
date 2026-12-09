@@ -353,7 +353,7 @@ describe.skipIf(!hasTestDb)('notifications, realtime and audit (HTTP + MySQL)', 
     const later = new Date(Date.now() + EMAIL_DELAY_MS + 5_000);
     expect(await sendNotificationEmails(ctx, later)).toBe(2);
     const toA = ctx.mailer.sent.find((m) => m.to === a.email)!;
-    expect(toA.subject).toBe('2 new notifications in Company Documents');
+    expect(toA.subject).toBe('2 new notifications in BLOJ Documents');
     expect(toA.text).toContain(`http://localhost:5173/documents/${docs[0]}`);
     const toB = ctx.mailer.sent.find((m) => m.to === b.email)!;
     expect(toB.subject).toBe('Ama User shared “two.pdf” with you');

@@ -79,7 +79,7 @@ export async function sendNotificationEmails(ctx: AppContext, now = new Date()):
     const url = (n: Pending) => `${base}${linkFor(n.entity_type, n.entity_uuid) ?? '/notifications'}`;
     const name = list[0]!.first_name;
     const subject =
-      unread.length === 1 ? shown[0]!.title : `${unread.length} new notifications in Company Documents`;
+      unread.length === 1 ? shown[0]!.title : `${unread.length} new notifications in ${ctx.env.APP_NAME}`;
     const text = [
       `Hello ${name},`,
       '',

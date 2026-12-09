@@ -146,7 +146,7 @@ SMTP_HOST=
 SMTP_PORT=587
 SMTP_USER=
 SMTP_PASS=
-MAIL_FROM="Company Documents <no-reply@companydomain.com>"
+MAIL_FROM="BLOJ Documents <no-reply@companydomain.com>"
 
 BOOTSTRAP_SUPERADMIN_EMAIL=
 ```

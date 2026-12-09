@@ -1,5 +1,6 @@
 import { Copy, Download } from 'lucide-react';
 import { useState } from 'react';
+import { APP_NAME } from '../../brand';
 import { Alert } from '../ui/Alert';
 import { Button } from '../ui/Button';
 
@@ -10,7 +11,7 @@ export function RecoveryCodes({ codes }: { codes: string[] }) {
 
   function download() {
     const url = URL.createObjectURL(
-      new Blob([`Company Documents recovery codes\n\n${text}\n`], { type: 'text/plain' }),
+      new Blob([`${APP_NAME} recovery codes\n\n${text}\n`], { type: 'text/plain' }),
     );
     const a = document.createElement('a');
     a.href = url;

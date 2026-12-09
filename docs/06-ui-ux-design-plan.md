@@ -22,7 +22,7 @@ Inspiration: SharePoint / OneDrive for Business for structure, Google Drive for 
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────────────┐
-│ ☰  ◧ Company Documents   [ 🔍 Search documents, people, folders…   ⌘K ]  ?  🔔³  (AB)▾ │  ← Header (56 px)
+│ ☰  ◧ BLOJ Documents      [ 🔍 Search documents, people, folders…   ⌘K ]  ?  🔔³  (AB)▾ │  ← Header (56 px)
 ├───────────────┬──────────────────────────────────────────────────────────────────────┤
 │ ⌂ Dashboard   │  Finance  ›  Budgets  ›  2027                       [+ New ▾] [⇪ Upload]│
 │ 👤 My Documents│  ───────────────────────────────────────────────────────────────────── │
