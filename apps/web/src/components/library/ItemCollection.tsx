@@ -192,7 +192,7 @@ export function ItemCollection({
   };
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
       <table className="w-full text-left text-sm">
         <thead className="sticky top-0 border-b border-slate-200 bg-slate-50 text-slate-500">
           <tr>

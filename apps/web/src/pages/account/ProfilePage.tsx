@@ -48,8 +48,8 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <h1 className="text-xl font-semibold text-slate-900">Profile</h1>
-      <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+      <h1 className="text-2xl font-bold tracking-tight text-brand-700">Profile</h1>
+      <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
         <dl className="mb-5 grid gap-3 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-slate-500">Employee ID</dt>

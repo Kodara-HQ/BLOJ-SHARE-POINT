@@ -35,7 +35,7 @@ const BACKUP_TONE: Record<BackupStatus, BadgeTone> = {
   running: 'brand',
 };
 
-const panel = 'rounded-[var(--radius-card)] border border-slate-200 bg-white p-5 shadow-sm';
+const panel = 'rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card';
 const shortDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, {
     day: 'numeric',

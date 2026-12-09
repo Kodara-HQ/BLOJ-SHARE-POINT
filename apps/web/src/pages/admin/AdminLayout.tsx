@@ -20,7 +20,7 @@ export function AdminLayout() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <header>
-        <h1 className="text-xl font-semibold text-slate-900">Administration</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-brand-700">Administration</h1>
         <p className="text-sm text-slate-600">People, access, retention, audit trail and system health.</p>
       </header>
       <nav aria-label="Administration" className="flex gap-1 overflow-x-auto border-b border-slate-200">

@@ -1,11 +1,12 @@
 import clsx from 'clsx';
-import { FileStack, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { NavLink } from 'react-router';
 import { useApprovalCount } from '../../api/approvals';
 import { useUnreadCount } from '../../api/notifications';
 import { useMe } from '../../auth/context';
 import { canSeeAdministration } from '../../auth/permissions';
 import { APP_NAME } from '../../brand';
+import { Logo } from './Logo';
 import { NAV_ITEMS, type NavItem } from './navigation';
 
 interface SidebarProps {
@@ -18,7 +19,7 @@ function ApprovalBadge() {
   if (!count) return null;
   return (
     <span
-      className="ml-auto rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white"
+      className="ml-auto rounded-full bg-accent-500 px-1.5 text-xs font-bold text-brand-900"
       aria-label={`${count} waiting for your review`}
     >
       {count}
@@ -31,7 +32,7 @@ function UnreadBadge() {
   if (!count) return null;
   return (
     <span
-      className="ml-auto rounded-full bg-slate-200 px-1.5 text-xs font-semibold text-slate-700"
+      className="ml-auto rounded-full bg-white/15 px-1.5 text-xs font-semibold text-white"
       aria-label={`${count} unread`}
     >
       {count > 99 ? '99+' : count}
@@ -51,8 +52,8 @@ function NavEntry({ item, onNavigate }: { item: NavItem; onNavigate: () => void 
           clsx(
             'flex items-center gap-3 rounded-[var(--radius-control)] px-3 py-2 text-sm font-medium transition-colors',
             isActive
-              ? 'bg-brand-50 text-brand-700'
-              : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+              ? 'bg-white/12 text-white shadow-[inset_3px_0_0_var(--color-accent-500)]'
+              : 'text-brand-100/85 hover:bg-white/8 hover:text-white',
           )
         }
       >
@@ -82,19 +83,19 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       <aside
         id="app-sidebar"
         className={clsx(
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform lg:static lg:translate-x-0',
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-brand-700 text-white transition-transform lg:static lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
       >
-        <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-200 px-4">
-          <div className="flex items-center gap-2 font-semibold text-slate-900">
-            <FileStack className="size-5 text-brand-600" aria-hidden />
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-white/10 px-4">
+          <div className="flex items-center gap-2.5 font-bold tracking-tight text-white">
+            <Logo inverted />
             {APP_NAME}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[var(--radius-control)] p-1 text-slate-500 hover:bg-slate-100 lg:hidden"
+            className="rounded-[var(--radius-control)] p-1 text-brand-100 hover:bg-white/10 lg:hidden"
             aria-label="Close navigation"
           >
             <X className="size-5" aria-hidden />
@@ -108,7 +109,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           </ul>
           {admin.length > 0 && (
             <>
-              <div className="my-3 border-t border-slate-200" />
+              <div className="my-3 border-t border-white/10" />
               <ul className="space-y-0.5">
                 {admin.map((item) => (
                   <NavEntry key={item.to} item={item} onNavigate={onClose} />

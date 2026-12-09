@@ -126,7 +126,7 @@ function SettingsForm({ data }: { data: SettingsResponse }) {
       {SECTIONS.map((section) => (
         <fieldset
           key={section.title}
-          className="space-y-4 rounded-[var(--radius-card)] border border-slate-200 bg-white p-5"
+          className="space-y-4 rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card"
         >
           <legend className="px-1 text-sm font-semibold text-slate-900">{section.title}</legend>
           {section.numbers.map((n) => {
@@ -225,7 +225,7 @@ export function SettingsPage() {
         {/* Re-mount after a save so the form starts from the stored values. */}
         <SettingsForm key={settings.dataUpdatedAt} data={settings.data} />
       </div>
-      <aside className="h-fit space-y-3 rounded-[var(--radius-card)] border border-slate-200 bg-white p-5 text-sm">
+      <aside className="h-fit space-y-3 rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 text-sm shadow-card">
         <h2 className="font-semibold text-slate-900">Server configuration</h2>
         <p className="text-xs text-slate-500">
           Set in the server’s environment file by the IT team (see the deployment guide). Passwords and keys

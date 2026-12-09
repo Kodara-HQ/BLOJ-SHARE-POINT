@@ -76,7 +76,7 @@ export function RolesPage() {
       </p>
       {saved && <Alert tone="success">{saved}</Alert>}
       <FormError error={save.error} />
-      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
         <table className="w-full text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-slate-600">
             <tr>

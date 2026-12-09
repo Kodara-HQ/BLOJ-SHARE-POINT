@@ -33,7 +33,7 @@ export function AccountMenu() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white hover:bg-brand-700"
+        className="flex size-8 items-center justify-center rounded-full bg-accent-500 text-xs font-bold text-brand-900 hover:bg-accent-400"
         aria-label={`Account menu for ${me.displayName}`}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -43,7 +43,7 @@ export function AccountMenu() {
       {open && (
         <div
           role="menu"
-          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-[var(--radius-card)] border border-slate-200 bg-white shadow-lg"
+          className="absolute right-0 z-30 mt-2 w-64 overflow-hidden rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card shadow-lg"
         >
           <div className="border-b border-slate-100 px-3 py-3">
             <p className="truncate text-sm font-medium text-slate-900">{me.displayName}</p>

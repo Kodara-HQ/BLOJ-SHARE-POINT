@@ -89,7 +89,7 @@ export function ActivityLogPage() {
           ? 'Everything that happened in the system. Entries can’t be changed or deleted.'
           : 'Activity in the departments you head. Entries can’t be changed or deleted.'}
       </p>
-      <div className="grid gap-3 rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card sm:grid-cols-2 lg:grid-cols-5">
         {actor ? (
           <div className="space-y-1">
             <span className="block text-sm font-medium text-slate-700">Person</span>
@@ -157,7 +157,7 @@ export function ActivityLogPage() {
         </EmptyState>
       )}
       {items.length > 0 && (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500">
               <tr>
@@ -236,11 +236,11 @@ export function LoginHistoryPage() {
     <div className="space-y-4">
       {summary && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-4">
+          <div className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card">
             <p className="text-sm text-slate-600">Failed sign-ins, last 24 hours</p>
             <p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{summary.failed24h}</p>
           </div>
-          <div className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-4">
+          <div className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card">
             <p className="text-sm text-slate-600">Most failures by address (24 h)</p>
             {summary.topSources.length === 0 ? (
               <p className="mt-1 text-sm text-slate-500">None</p>
@@ -282,7 +282,7 @@ export function LoginHistoryPage() {
         </EmptyState>
       )}
       {items.length > 0 && (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500">
               <tr>

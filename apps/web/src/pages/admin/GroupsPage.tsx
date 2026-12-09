@@ -114,7 +114,7 @@ export function GroupsPage() {
           Create a group to share folders or route approvals to several people at once.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
               <tr>
@@ -188,7 +188,7 @@ export function GroupDetailPage() {
           </Button>
         )}
       </div>
-      <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+      <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
         <h3 className="mb-4 text-base font-semibold text-slate-900">Members ({g.memberCount})</h3>
         <FormError error={add.error ?? remove.error} />
         {manage && (

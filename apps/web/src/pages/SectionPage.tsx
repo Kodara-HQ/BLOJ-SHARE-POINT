@@ -6,7 +6,7 @@ export function SectionPage({ item }: { item: NavItem }) {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <header>
-        <h1 className="text-xl font-semibold text-slate-900">{item.label}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-brand-700">{item.label}</h1>
         <p className="text-sm text-slate-600">{item.description}</p>
       </header>
       <EmptyState icon={item.icon} title="Not available yet">

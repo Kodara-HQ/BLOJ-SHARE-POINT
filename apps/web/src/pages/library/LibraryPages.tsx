@@ -30,7 +30,7 @@ import { FolderView, NoAccess, useViewMode, ViewToggle } from './FolderView';
 function PageHeading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <h1 className="flex-1 text-xl font-semibold text-slate-900">{title}</h1>
+      <h1 className="flex-1 text-2xl font-bold tracking-tight text-brand-700">{title}</h1>
       {children}
     </div>
   );
@@ -85,7 +85,7 @@ export function DepartmentLibrariesPage() {
             <li key={d.root.uuid}>
               <Link
                 to={`/folders/${d.root.uuid}`}
-                className="flex items-center gap-3 rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 hover:border-brand-300 hover:shadow-sm"
+                className="flex items-center gap-3 rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card hover:border-brand-200 hover:shadow-card-hover"
               >
                 <FolderClosed className="size-8 fill-amber-100 text-amber-500" aria-hidden />
                 <div>
@@ -247,7 +247,7 @@ export function RecycleBinPage() {
           Deleted documents and folders stay here for a while so they can be restored.
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-slate-500">
               <tr>

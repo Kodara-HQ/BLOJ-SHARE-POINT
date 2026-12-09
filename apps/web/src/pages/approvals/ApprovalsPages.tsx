@@ -62,7 +62,7 @@ export function ApprovalsPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold text-slate-900">Approvals</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight text-brand-700">Approvals</h1>
       <div role="tablist" className="mb-4 flex gap-1 border-b border-slate-200">
         {tabs.map((t) => (
           <button
@@ -100,7 +100,7 @@ export function ApprovalsPage() {
             : 'Submit a document for approval from its ⋯ menu.'}
         </EmptyState>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium text-slate-500">
               <tr>
@@ -339,7 +339,7 @@ export function ApprovalDetailPage() {
       <header className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold text-slate-900">{a.title}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-brand-700">{a.title}</h1>
             <StatusBadge status={a.status} />
           </div>
           <p className="mt-1 text-sm text-slate-500">
@@ -381,12 +381,12 @@ export function ApprovalDetailPage() {
         </Alert>
       )}
 
-      <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+      <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
         <Stepper approval={a} />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
-        <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <h2 className="flex items-center gap-2 border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">
             <MessageSquare className="size-4" aria-hidden /> Activity
           </h2>
@@ -431,7 +431,7 @@ export function ApprovalDetailPage() {
           </form>
         </section>
 
-        <aside className="space-y-3 rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 text-sm">
+        <aside className="space-y-3 rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 text-sm shadow-card">
           <h2 className="font-semibold text-slate-900">Document</h2>
           {doc ? (
             <>

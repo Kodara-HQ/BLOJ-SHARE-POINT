@@ -20,7 +20,7 @@ export function AppShell() {
         <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         <div className="flex min-w-0 flex-1 flex-col">
           <Header onOpenSidebar={() => setSidebarOpen(true)} />
-          <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto p-4 sm:p-6">
+          <main id="main-content" tabIndex={-1} className="bg-dots flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
             <Outlet />
           </main>
         </div>

@@ -139,7 +139,7 @@ export function RetentionPage() {
         </EmptyState>
       )}
       {policies.data && policies.data.length > 0 && (
-        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200 bg-white">
+        <div className="overflow-x-auto rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs text-slate-500">
               <tr>

@@ -39,7 +39,7 @@ export function NotificationsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-xl font-semibold text-slate-900">Notifications</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-brand-700">Notifications</h1>
         {count > 0 && <span className="text-sm text-slate-500">{count} unread</span>}
         <Button
           variant="secondary"
@@ -96,7 +96,7 @@ export function NotificationsPage() {
             return (
               <section key={g} aria-label={g}>
                 <h2 className="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{g}</h2>
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-[var(--radius-card)] border border-slate-200 bg-white">
+                <ul className="divide-y divide-slate-100 overflow-hidden rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card">
                   {inGroup.map((n) => (
                     <li key={n.id}>
                       <button

@@ -67,7 +67,7 @@ export function UploadQueuePanel() {
   return (
     <section
       aria-label="Uploads"
-      className="fixed right-4 bottom-4 z-40 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-[var(--radius-card)] border border-slate-200 bg-white shadow-xl"
+      className="fixed right-4 bottom-4 z-40 w-[min(24rem,calc(100vw-2rem))] overflow-hidden rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card shadow-xl"
     >
       <header className="flex items-center gap-2 border-b border-slate-100 bg-slate-50 px-3 py-2">
         <h2 className="flex-1 text-sm font-semibold text-slate-800" aria-live="polite">

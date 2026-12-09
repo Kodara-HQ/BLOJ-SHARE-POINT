@@ -12,7 +12,7 @@ import { useViewMode, ViewToggle } from './FolderView';
 function Heading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3">
-      <h1 className="flex-1 text-xl font-semibold text-slate-900">{title}</h1>
+      <h1 className="flex-1 text-2xl font-bold tracking-tight text-brand-700">{title}</h1>
       {children}
     </div>
   );

@@ -160,7 +160,7 @@ export function FolderView({ uuid, heading }: { uuid: string; heading?: ReactNod
       <div className="flex flex-wrap items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           {f ? (
-            <h1 id="folder-heading" className="truncate text-xl font-semibold text-slate-900">
+            <h1 id="folder-heading" className="truncate text-2xl font-bold tracking-tight text-brand-700">
               {heading ?? f.name}
             </h1>
           ) : (

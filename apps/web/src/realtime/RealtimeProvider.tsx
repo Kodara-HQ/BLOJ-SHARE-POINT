@@ -122,7 +122,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed right-4 bottom-4 z-50 w-80 max-w-[calc(100vw-2rem)]"
       >
         {toast && (
-          <div className="pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] border border-slate-200 bg-white p-3 text-sm shadow-lg">
+          <div className="pointer-events-auto flex items-start gap-3 rounded-[var(--radius-card)] border border-slate-200/70 bg-white shadow-card p-3 text-sm shadow-lg">
             <Bell className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-slate-900">{toast.title}</p>

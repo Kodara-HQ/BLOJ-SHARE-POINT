@@ -16,7 +16,7 @@ export function NotificationPreferences() {
   return (
     <section
       aria-labelledby="notification-prefs"
-      className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5"
+      className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card"
     >
       <h2 id="notification-prefs" className="text-base font-semibold text-slate-900">
         Email notifications

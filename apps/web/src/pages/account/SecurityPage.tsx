@@ -47,7 +47,7 @@ const FAILURE_LABELS: Record<string, string> = {
 
 function Card({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+    <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
       <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-900">
         {icon}
         {title}
@@ -333,7 +333,7 @@ export function SecurityPage() {
   useMe();
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-xl font-semibold text-slate-900">Security</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-brand-700">Security</h1>
       <PasswordSection />
       <MfaSection />
       <SessionsSection />

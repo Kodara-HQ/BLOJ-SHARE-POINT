@@ -312,7 +312,10 @@ export function WorkflowsPage() {
       ) : (
         <ul className="space-y-3">
           {workflows.data.map((w) => (
-            <li key={w.id} className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-4">
+            <li
+              key={w.id}
+              className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-semibold text-slate-900">{w.name}</h2>
                 <Badge>{w.department ? w.department.name : 'All departments'}</Badge>

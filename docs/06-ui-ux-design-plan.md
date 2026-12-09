@@ -7,13 +7,14 @@ Inspiration: SharePoint / OneDrive for Business for structure, Google Drive for 
 | Token | Value | Use |
 |---|---|---|
 | Font | Inter (self-hosted, no CDN), 14 px base, 1.5 line-height | All UI |
-| Primary | `#2563EB` (blue-600), hover `#1D4ED8` | Primary buttons, links, focus ring, active nav |
+| Primary (brand) | Deep teal `#005C5C` (brand-600), hover `#004A4A` | Primary buttons, page headings, links, focus ring, sidebar background (`#004A4A`) |
+| Accent | Orange `#FA860A` (accent-500) | Highlights, active-nav marker, check icons, count badges and the avatar (always with dark teal text, never white, for contrast) |
 | Neutrals | slate-50 … slate-900 | Surfaces, borders, text |
-| Surface | `#FFFFFF` cards on `#F8FAFC` app background; dark mode: slate-900 / slate-950 | |
+| Surface | `#FFFFFF` cards on `#F7FAF9` with a faint teal dot grid (`bg-dots`); dark mode: slate-900 / slate-950 | |
 | Success / Warning / Danger | emerald-600 / amber-500 / red-600 | Status badges, destructive actions |
-| Radius | 6 px controls, 10 px cards, 14 px dialogs | |
+| Radius | 10 px controls, 20 px cards, 24 px dialogs | |
 | Spacing | 4 px grid (Tailwind default) | |
-| Elevation | `shadow-sm` cards, `shadow-lg` menus/dialogs | |
+| Elevation | soft teal `shadow-card` (0 8 24 / 7 %) on cards, `shadow-card-hover` on hover; `shadow-lg` menus/dialogs | |
 | File-type colours | Word `#2B579A` · Excel `#217346` · PowerPoint `#D24726` · PDF `#D93025` · Image `#8B5CF6` · Text/CSV `#64748B` · Archive `#CA8A04` | `FileIcon` badge tint |
 
 **File icons** (Lucide): `FileText` (Word/TXT), `FileSpreadsheet` (Excel/CSV), `Presentation` (PowerPoint), `FileType2` (PDF), `FileImage` (images), `FileArchive` (zip), `File` (other), `Folder`/`FolderOpen`, `FolderLock` (confidential). Each icon has a small coloured extension label so it reads without relying on colour alone.

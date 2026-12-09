@@ -47,7 +47,7 @@ function Card({
     <section
       aria-labelledby={id}
       className={clsx(
-        'rounded-[var(--radius-card)] border border-slate-200 bg-white p-5 shadow-sm',
+        'rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card',
         className,
       )}
     >
@@ -87,7 +87,7 @@ function Kpi({
     </>
   );
   const cls =
-    'block rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 shadow-sm transition-colors';
+    'block rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card transition-colors';
   return to ? (
     <Link to={to} className={clsx(cls, 'hover:border-brand-300')}>
       {body}
@@ -221,7 +221,7 @@ export function DashboardPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Dashboard</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-brand-700">Dashboard</h1>
           <p className="text-sm text-slate-600">Your documents, approvals and team activity at a glance.</p>
         </div>
         <Link

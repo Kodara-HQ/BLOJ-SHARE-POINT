@@ -4,13 +4,30 @@
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
 
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
+  /* Brand: deep teal (headings, primary actions) with an orange accent (highlights). */
+  --color-brand-50: #effaf9;
+  --color-brand-100: #d5f1ef;
+  --color-brand-200: #a9e0dc;
+  --color-brand-300: #6cc6c0;
+  --color-brand-400: #2e9e98;
+  --color-brand-500: #0b7a76;
+  --color-brand-600: #005c5c;
+  --color-brand-700: #004a4a;
+  --color-brand-800: #003838;
+  --color-brand-900: #002626;
 
-  --color-surface-app: #f8fafc;
+  --color-accent-50: #fff7ed;
+  --color-accent-100: #ffedd5;
+  --color-accent-200: #fed7aa;
+  --color-accent-400: #fb9a3c;
+  --color-accent-500: #fa860a;
+  --color-accent-600: #e07400;
+  --color-accent-700: #b45309;
+
+  --color-surface-app: #f7faf9;
+
+  --shadow-card: 0 8px 24px rgb(0 92 92 / 0.07);
+  --shadow-card-hover: 0 12px 30px rgb(0 92 92 / 0.12);
 
   --color-file-word: #2b579a;
   --color-file-excel: #217346;
@@ -21,14 +38,29 @@
   --color-file-archive: #ca8a04;
   --color-file-other: #475569;
 
-  --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-dialog: 14px;
+  --radius-control: 10px;
+  --radius-card: 20px;
+  --radius-dialog: 24px;
+}
+
+/* Faint dot grid behind pages and the sign-in screen. */
+@utility bg-dots {
+  background-color: var(--color-surface-app);
+  background-image: radial-gradient(rgb(0 92 92 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Soft tinted highlight behind a word, as in a marker stroke. */
+@utility text-highlight {
+  background-image: linear-gradient(transparent 58%, var(--color-accent-100) 58%);
 }
 
 @layer base {
   html {
     font-size: 14px;
+  }
+  body {
+    color: var(--color-slate-800);
   }
   :focus-visible {
     outline: 2px solid var(--color-brand-600);

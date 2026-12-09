@@ -108,7 +108,7 @@ export function DepartmentsPage() {
             <li key={d.id}>
               <Link
                 to={`/admin/departments/${d.id}`}
-                className="block h-full rounded-[var(--radius-card)] border border-slate-200 bg-white p-4 hover:border-brand-300 hover:shadow-sm"
+                className="block h-full rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-4 shadow-card hover:border-brand-200 hover:shadow-card-hover"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-slate-900">{d.name}</span>
@@ -327,13 +327,13 @@ export function DepartmentDetailPage() {
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
         {canEdit && (
-          <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+          <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
             <h3 className="mb-4 text-base font-semibold text-slate-900">Settings</h3>
             <DepartmentSettings dept={dept} />
           </section>
         )}
         {canMembers && (
-          <section className="rounded-[var(--radius-card)] border border-slate-200 bg-white p-5">
+          <section className="rounded-[var(--radius-card)] border border-slate-200/70 bg-white p-5 shadow-card">
             <h3 className="mb-4 text-base font-semibold text-slate-900">Members</h3>
             <MembersPanel dept={dept} />
           </section>
