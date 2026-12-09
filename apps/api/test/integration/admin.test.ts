@@ -1,6 +1,6 @@
 /**
  * Organisation & user administration over HTTP against MySQL 8: rank rule, last-Super-Admin
- * guard, department-manager scope, invitations, groups and role permission sets.
+ * guard, department-manager scope, admin-created accounts, groups and role permission sets.
  */
 import type { RoleCode } from '@dmcs/shared';
 import { pino } from 'pino';
@@ -95,9 +95,10 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
     (await db('activity_logs').select<{ action: string }[]>('action')).map((a) => a.action);
 
   describe('users', () => {
-    it('invites a new user: pending account, invitation email, audit row', async () => {
+    it('creates a ready-to-use account with the password the administrator set, and sends no email', async () => {
       const admin = await actor([{ code: 'company_admin' }]);
       const fin = await departmentId(db, 'FIN');
+      const mailsBefore = ctx.mailer.sent.length;
       const res = await admin.post('/users', {
         employeeId: ' fin-0107 ',
         email: 'New.Person@Example.com',
@@ -105,37 +106,109 @@ describe.skipIf(!hasTestDb)('administration (HTTP + MySQL)', () => {
         lastName: 'Person',
         departmentId: fin,
         roles: [{ roleCode: 'employee' }],
+        password: 'quiet-harbour-lantern-58',
       });
       expect(res.status).toBe(201);
       expect(res.body).toMatchObject({
         employeeId: 'FIN-0107',
         email: 'new.person@example.com',
-        status: 'pending',
+        status: 'active',
         department: { code: 'FIN' },
         roles: [{ code: 'employee', departmentId: null }],
       });
-      const mail = ctx.mailer.sent.at(-1)!;
-      expect(mail.to).toBe('new.person@example.com');
-      expect(mail.text).toContain('FIN-0107');
-      expect(mail.text).toMatch(/\/reset-password#token=[\w-]+/);
+      expect(ctx.mailer.sent.length).toBe(mailsBefore);
       expect(await auditActions()).toContain('user.created');
+      const created = await db('activity_logs')
+        .where({ action: 'user.created' })
+        .orderBy('id', 'desc')
+        .first();
+      expect(JSON.stringify(created)).not.toContain('quiet-harbour');
 
-      // The invitation link activates the account.
-      const token = /#token=([\w-]+)/.exec(mail.text)![1];
-      const reset = await request(app)
-        .post('/api/v1/auth/password/reset')
-        .send({ token, newPassword: 'quiet-harbour-lantern-58' });
-      expect(reset.status).toBe(204);
+      // They sign in straight away and must choose their own password first (the default).
+      const login = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ employeeId: 'FIN-0107', password: 'quiet-harbour-lantern-58' });
+      expect(login.status).toBe(200);
+      expect(login.body.user.restrictions).toEqual(['password_change']);
+    });
+
+    it('can skip the first-sign-in password change, and refuses weak passwords', async () => {
+      const admin = await actor([{ code: 'company_admin' }]);
+      const base = {
+        employeeId: 'OPS-0001',
+        email: 'kojo@example.com',
+        firstName: 'Kojo',
+        lastName: 'Mensah',
+      };
+      const weak = await admin.post('/users', { ...base, password: 'password123' });
+      expect(weak.status).toBe(400);
+      expect(weak.body.error.code).toBe('WEAK_PASSWORD');
+      expect((await admin.post('/users', { ...base, password: 'Kojo-Mensah-2026-x' })).body.error.code).toBe(
+        'WEAK_PASSWORD',
+      );
+      expect((await admin.post('/users', base)).status).toBe(400); // a password is required
+      const ok = await admin.post('/users', {
+        ...base,
+        password: 'amber-river-copper-71',
+        mustChangePassword: false,
+      });
+      expect(ok.status).toBe(201);
+      const login = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ employeeId: 'ops-0001', password: 'amber-river-copper-71' });
+      expect(login.body.user.restrictions).toEqual([]);
+    });
+
+    it('sets a password directly: activates accounts without one, signs out, kills old links', async () => {
+      const admin = await actor([{ code: 'company_admin' }]);
+      const pending = await createTestUser(db, { email: 'waiting@example.com', status: 'pending' });
+      const pendingUuid = (await db('users').where({ id: pending.id }).first<{ uuid: string }>('uuid')).uuid;
+      await db('password_resets').insert({
+        user_id: pending.id,
+        token_hash: 'a'.repeat(64),
+        expires_at: new Date(Date.now() + 3_600_000),
+      });
+      const res = await admin.post(`/users/${pendingUuid}/password`, {
+        password: 'silver-meadow-falcon-36',
+        mustChangePassword: true,
+      });
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('active');
+      expect(await db('password_resets').where({ user_id: pending.id }).whereNull('used_at')).toHaveLength(0);
+      expect(await auditActions()).toContain('user.password_set');
+      const login = await request(app)
+        .post('/api/v1/auth/login')
+        .send({ employeeId: pending.employeeId, password: 'silver-meadow-falcon-36' });
+      expect(login.body.user.restrictions).toEqual(['password_change']);
+
+      // Existing sessions of an active user end when an administrator sets a new password.
+      const target = await actor([{ code: 'employee' }]);
+      expect((await target.get('/me')).status).toBe(200);
       expect(
-        (await db('users').where({ email: 'new.person@example.com' }).first<{ status: string }>('status'))
+        (await admin.post(`/users/${target.uuid}/password`, { password: 'copper-lantern-river-90' })).status,
+      ).toBe(200);
+      expect((await target.get('/me')).status).toBe(401);
+      expect(
+        (await admin.post(`/users/${target.uuid}/password`, { password: 'short' })).body.error.code,
+      ).toBe('WEAK_PASSWORD');
+      // Only user administrators may do this.
+      const employee = await actor([{ code: 'employee' }]);
+      expect(
+        (await employee.post(`/users/${target.uuid}/password`, { password: 'copper-lantern-river-91' }))
           .status,
-      ).toBe('active');
+      ).toBe(403);
     });
 
     it('rejects duplicates and non-admins', async () => {
       const admin = await actor([{ code: 'company_admin' }]);
       const employee = await actor([{ code: 'employee' }]);
-      const body = { employeeId: 'NEW-1', email: employee.email, firstName: 'A', lastName: 'B' };
+      const body = {
+        employeeId: 'NEW-1',
+        email: employee.email,
+        firstName: 'A',
+        lastName: 'B',
+        password: 'granite-orchard-signal-44',
+      };
       expect((await admin.post('/users', body)).body.error.code).toBe('EMAIL_TAKEN');
       const sameId = { ...body, employeeId: employee.employeeId.toLowerCase(), email: 'fresh@example.com' };
       expect((await admin.post('/users', sameId)).body.error.code).toBe('EMPLOYEE_ID_TAKEN');

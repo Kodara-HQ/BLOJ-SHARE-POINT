@@ -228,7 +228,7 @@ erDiagram
 | Area | Table | Purpose |
 |---|---|---|
 | Org | `departments` | Workspaces. `code` doubles as the allow-listed storage folder name |
-| | `users` | Accounts. People sign in with `employee_id` (unique, stored upper-case); `email` is for invitations, password resets and notifications. Status lifecycle `pending → active ↔ locked → deactivated`. Never hard-deleted |
+| | `users` | Accounts. People sign in with `employee_id` (unique, stored upper-case); `email` is for password resets and notifications. Administrators create accounts as `active` with a starting password; `pending` only remains for older invited accounts until an administrator sets a password. Status lifecycle `pending → active ↔ locked → deactivated`. Never hard-deleted |
 | | `user_groups`, `user_group_members` | Ad-hoc groups for sharing and approvals (`groups` is a reserved word in MySQL 8) |
 | RBAC | `roles`, `permissions`, `role_permissions` | Role catalogue. `role_permissions.scope` says *where* a grant applies |
 | | `user_roles` | Role assignment, optionally scoped to a department (e.g. Dept Head **of Finance**) |

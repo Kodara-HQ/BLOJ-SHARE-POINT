@@ -20,13 +20,14 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Field } from '../../components/ui/Field';
 import { SelectField } from '../../components/ui/SelectField';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { PasswordSetter, type PasswordValue } from './PasswordSetter';
 import { assignableRoles, STATUS_LABELS, statusOf } from './userHelpers';
 
 const dateFmt = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 const PAGE_SIZE = 25;
 
-function InviteDialog({ onClose }: { onClose: () => void }) {
+function AddEmployeeDialog({ onClose }: { onClose: () => void }) {
   const me = useMe();
   const navigate = useNavigate();
   const departments = useDepartments();
@@ -40,6 +41,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     departmentId: '',
     roleCode: 'employee',
   });
+  const [password, setPassword] = useState<PasswordValue>({ password: '', mustChangePassword: true });
   const create = useAdminMutation(
     () => adminApi.createUser(body()),
     [adminKeys.users, adminKeys.departments],
@@ -58,6 +60,8 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
       jobTitle: form.jobTitle,
       departmentId,
       roles: [{ roleCode: form.roleCode, departmentId: scoped ? departmentId : null }],
+      password: password.password,
+      mustChangePassword: password.mustChangePassword,
     };
   }
 
@@ -71,11 +75,11 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
     (form.roleCode === 'dept_head' || form.roleCode === 'dept_admin') && !form.departmentId;
   return (
     <Dialog
-      title="Invite a user"
-      description="They’ll get an email with their Employee ID and a link to choose a password. The link works for 72 hours."
+      title="Add an employee"
+      description="The account is ready to use straight away. Give them their Employee ID and password yourself; nothing is emailed."
       onClose={onClose}
     >
-      <form id="invite-user" onSubmit={onSubmit} className="space-y-4" noValidate>
+      <form id="add-employee" onSubmit={onSubmit} className="space-y-4" noValidate>
         <FormError error={create.error} />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
@@ -117,6 +121,7 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
         {scopedWithoutDept && (
           <p className="text-xs text-amber-700">Choose the department this role applies to.</p>
         )}
+        <PasswordSetter value={password} onChange={setPassword} />
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="secondary" onClick={onClose}>
             Cancel
@@ -129,10 +134,11 @@ function InviteDialog({ onClose }: { onClose: () => void }) {
               !form.email ||
               !form.firstName.trim() ||
               !form.lastName.trim() ||
+              !password.password ||
               scopedWithoutDept
             }
           >
-            {create.isPending ? 'Sending…' : 'Send invitation'}
+            {create.isPending ? 'Adding…' : 'Add employee'}
           </Button>
         </div>
       </form>
@@ -199,7 +205,7 @@ export function UsersPage() {
           ]}
         />
         <Button onClick={() => setInviting(true)} className="h-10">
-          <UserPlus className="size-4" aria-hidden /> Invite user
+          <UserPlus className="size-4" aria-hidden /> Add employee
         </Button>
       </div>
 
@@ -290,7 +296,7 @@ export function UsersPage() {
         </div>
       )}
 
-      {inviting && <InviteDialog onClose={() => setInviting(false)} />}
+      {inviting && <AddEmployeeDialog onClose={() => setInviting(false)} />}
     </section>
   );
 }

@@ -53,7 +53,8 @@ requestId → pino-http logger → helmet(CSP) → cors(own origin only) → rat
 | GET/PATCH | `/me` | Profile (name, phone, job title, avatar) |
 | GET | `/me/login-history` | |
 | GET | `/users?q=&departmentId=&status=` | Directory for share pickers (minimal fields). Admin gets full fields |
-| POST | `/users` | Admin: create with a unique `employeeId` (status `pending`, invitation email with the Employee ID and a set-password link). `409 EMPLOYEE_ID_TAKEN` / `EMAIL_TAKEN` |
+| POST | `/users` | Admin: create with a unique `employeeId` and a starting `password` (`mustChangePassword`, default true). The account is `active` at once; no email is sent. `400 WEAK_PASSWORD`, `409 EMPLOYEE_ID_TAKEN` / `EMAIL_TAKEN` |
+| POST | `/users/:uuid/password` | Admin: set `{password, mustChangePassword}` directly. Activates a `pending` account, clears lockout, voids unused reset links, revokes sessions |
 | GET/PATCH | `/users/:uuid` | Admin. `employeeId` is shown to administrators only (not in the directory) and can be changed |
 | POST | `/users/:uuid/activate` · `/deactivate` · `/unlock` · `/reset-password` · `/reset-mfa` | Admin. Deactivation revokes sessions |
 | PUT | `/users/:uuid/roles` | `[{roleCode, departmentId?}]`, enforcing the rank rule |

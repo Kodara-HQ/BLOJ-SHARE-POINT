@@ -178,7 +178,9 @@ export const adminApi = {
   updateUser: (uuid: string, body: unknown) => apiPatch<AdminUser>(`/users/${uuid}`, body),
   setRoles: (uuid: string, roles: { roleCode: RoleCode; departmentId: number | null }[]) =>
     apiRequest<AdminUser>('PUT', `/users/${uuid}/roles`, { body: { roles } }),
-  userAction: (uuid: string, action: 'activate' | 'deactivate' | 'unlock' | 'reset-password' | 'reset-mfa') =>
+  setPassword: (uuid: string, body: { password: string; mustChangePassword: boolean }) =>
+    apiPost<AdminUser>(`/users/${uuid}/password`, body),
+  userAction: (uuid: string, action: 'activate' | 'deactivate' | 'unlock' | 'reset-mfa') =>
     apiPost<AdminUser | undefined>(`/users/${uuid}/${action}`),
   createDepartment: (body: unknown) => apiPost<Department>('/departments', body),
   updateDepartment: (id: number, body: unknown) => apiPatch<Department>(`/departments/${id}`, body),

@@ -65,18 +65,18 @@ describe('administration', () => {
     expect(await screen.findByText('No administration access')).toBeInTheDocument();
   });
 
-  it('lists users and invites a new one with the chosen department and role', async () => {
+  it('lists users and adds a new employee with a password, department and role', async () => {
     const calls = mockApi(
       refreshAs(signedIn(COMPANY_ADMIN)),
       route('GET', '/departments', { status: 200, body: DEPARTMENTS }),
       route('GET', '/users', { status: 200, body: { data: [USER], total: 1 } }),
       route('POST', '/users', {
         status: 201,
-        body: { ...USER, uuid: '22222222-2222-4222-8222-222222222222', status: 'pending' },
+        body: { ...USER, uuid: '22222222-2222-4222-8222-222222222222' },
       }),
       route('GET', '/users/22222222-2222-4222-8222-222222222222', {
         status: 200,
-        body: { ...USER, uuid: '22222222-2222-4222-8222-222222222222', status: 'pending' },
+        body: { ...USER, uuid: '22222222-2222-4222-8222-222222222222' },
       }),
     );
     const router = renderApp('/admin');
@@ -84,15 +84,16 @@ describe('administration', () => {
     expect(await screen.findByRole('link', { name: 'Kofi Boateng' })).toBeInTheDocument();
     expect(within(screen.getByRole('table')).getByText('Active')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: /Invite user/ }));
-    const dialog = screen.getByRole('dialog', { name: 'Invite a user' });
+    await userEvent.click(screen.getByRole('button', { name: /Add employee/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Add an employee' });
     await userEvent.type(within(dialog).getByLabelText(/Employee ID/), 'fin-0108');
     await userEvent.type(within(dialog).getByLabelText('Work email'), 'esi@example.com');
     await userEvent.type(within(dialog).getByLabelText('First name'), 'Esi');
     await userEvent.type(within(dialog).getByLabelText('Last name'), 'Owusu');
     await userEvent.selectOptions(within(dialog).getByLabelText('Department'), 'Finance');
     await userEvent.selectOptions(within(dialog).getByLabelText('Role'), 'Department Head');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
+    await userEvent.type(within(dialog).getByLabelText('Password'), 'quiet-harbour-lantern-58');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add employee' }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/admin/users/22222222-2222-4222-8222-222222222222'),
@@ -105,6 +106,8 @@ describe('administration', () => {
       jobTitle: '',
       departmentId: 2,
       roles: [{ roleCode: 'dept_head', departmentId: 2 }],
+      password: 'quiet-harbour-lantern-58',
+      mustChangePassword: true,
     });
   });
 
@@ -115,7 +118,7 @@ describe('administration', () => {
       route('GET', '/users', { status: 200, body: { data: [], total: 0 } }),
     );
     renderApp('/admin/users');
-    await userEvent.click(await screen.findByRole('button', { name: /Invite user/ }));
+    await userEvent.click(await screen.findByRole('button', { name: /Add employee/ }));
     const options = within(screen.getByLabelText('Role'))
       .getAllByRole('option')
       .map((o) => o.textContent);
@@ -141,6 +144,31 @@ describe('administration', () => {
       expect(calls.some((c) => c.method === 'POST' && c.path.endsWith('/deactivate'))).toBe(true),
     );
     expect(await screen.findByText('Account deactivated.')).toBeInTheDocument();
+  });
+
+  it('sets a password directly, with a generated one and no email', async () => {
+    const calls = mockApi(
+      refreshAs(signedIn(COMPANY_ADMIN)),
+      route('GET', '/departments', { status: 200, body: DEPARTMENTS }),
+      route('GET', `/users/${USER.uuid}`, { status: 200, body: USER }),
+      route('POST', `/users/${USER.uuid}/password`, { status: 200, body: USER }),
+    );
+    renderApp(`/admin/users/${USER.uuid}`);
+    expect(screen.queryByRole('button', { name: /reset link/i })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('button', { name: 'Set password' }));
+    const dialog = screen.getByRole('dialog', { name: 'Set password' });
+    await userEvent.click(within(dialog).getByRole('button', { name: /Generate/ }));
+    const generated = (within(dialog).getByLabelText('Password') as HTMLInputElement).value;
+    expect(generated).toMatch(/^[A-Za-z2-9]{4}(-[A-Za-z2-9]{4}){3}$/);
+    await userEvent.click(within(dialog).getByRole('checkbox'));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Set password' }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/password'))?.body).toEqual({
+        password: generated,
+        mustChangePassword: false,
+      }),
+    );
+    expect(await screen.findByText(/Password set/)).toBeInTheDocument();
   });
 
   it('shows a department head only their own department', async () => {

@@ -3,11 +3,10 @@ import { randomUUID } from 'node:crypto';
 import type { RoleCode } from '@dmcs/shared';
 import type { Knex } from 'knex';
 import type { AppContext } from '../../context.js';
-import { randomToken } from '../../lib/crypto.js';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../../lib/errors.js';
 import type { RequestMeta } from '../audit/audit.service.js';
 import { AuthService } from '../auth/auth.service.js';
-import { hashPassword } from '../auth/passwords.js';
+import { hashPassword, passwordPolicyErrors } from '../auth/passwords.js';
 import { adminScope, isSuperAdmin, type Principal } from '../rbac/principal.js';
 import { findUserByUuid, type UserRow, type UserStatus } from './users.repo.js';
 
@@ -55,6 +54,16 @@ const iso = (d: Date | null) => (d ? d.toISOString() : null);
 
 /** Escapes LIKE wildcards in user input. */
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+function assertPasswordPolicy(
+  password: string,
+  who: { email: string; firstName: string; lastName: string },
+): void {
+  const problems = passwordPolicyErrors(password, who);
+  if (problems.length) {
+    throw badRequest('WEAK_PASSWORD', 'The password does not meet the password policy', problems);
+  }
+}
 
 export class UsersAdminService {
   private readonly auth: AuthService;
@@ -274,6 +283,8 @@ export class UsersAdminService {
       phone?: string | null;
       departmentId?: number | null;
       roles: RoleAssignment[];
+      password: string;
+      mustChangePassword: boolean;
     },
     meta: RequestMeta,
   ): Promise<UserAdminDto> {
@@ -290,8 +301,9 @@ export class UsersAdminService {
     ) {
       throw badRequest('UNKNOWN_DEPARTMENT', 'Department not found');
     }
-    // Unusable random password: the account becomes active when the invitee sets their own.
-    const passwordHash = await hashPassword(randomToken(32));
+    // The administrator sets the starting password; no invitation email is sent.
+    assertPasswordPolicy(input.password, { email, firstName: input.firstName, lastName: input.lastName });
+    const passwordHash = await hashPassword(input.password);
     const uuid = randomUUID();
     await this.db.transaction(async (trx) => {
       const { added } = await this.resolveRoles(actor, input.roles, [], trx);
@@ -305,8 +317,9 @@ export class UsersAdminService {
         job_title: input.jobTitle ?? null,
         phone: input.phone ?? null,
         department_id: input.departmentId ?? null,
-        status: 'pending',
-        must_change_password: 0,
+        status: 'active',
+        must_change_password: input.mustChangePassword ? 1 : 0,
+        password_changed_at: new Date(),
         created_by: actor.userId,
       });
       if (added.length) {
@@ -327,14 +340,68 @@ export class UsersAdminService {
           entityId: id,
           entityLabel: email,
           departmentId: input.departmentId ?? null,
-          details: { roles: added.map((r) => ({ role: r.code, departmentId: r.departmentId })) },
+          details: {
+            roles: added.map((r) => ({ role: r.code, departmentId: r.departmentId })),
+            mustChangePassword: input.mustChangePassword,
+          },
           ...meta,
         },
         trx,
       );
     });
-    const user = (await findUserByUuid(this.db, uuid))!;
-    await this.auth.sendPasswordLink(user, 'invite', meta);
+    return this.get(uuid);
+  }
+
+  /**
+   * Sets a user's password directly (new starting password, forgotten password, or activating
+   * an account that was still waiting for an invitation). Signs the user out everywhere.
+   */
+  async setPassword(
+    actor: Principal,
+    uuid: string,
+    input: { password: string; mustChangePassword: boolean },
+    meta: RequestMeta,
+  ): Promise<UserAdminDto> {
+    const user = await this.target(uuid);
+    await this.assertCanManage(actor, user);
+    if (user.status === 'deactivated') throw conflict('ACCOUNT_DEACTIVATED', 'Activate the account first');
+    assertPasswordPolicy(input.password, {
+      email: user.email,
+      firstName: user.first_name,
+      lastName: user.last_name,
+    });
+    const passwordHash = await hashPassword(input.password);
+    await this.db.transaction(async (trx) => {
+      await trx('users')
+        .where({ id: user.id })
+        .update({
+          password_hash: passwordHash,
+          must_change_password: input.mustChangePassword ? 1 : 0,
+          password_changed_at: new Date(),
+          failed_login_count: 0,
+          locked_until: null,
+          ...((user.status === 'pending' || user.status === 'locked') && { status: 'active' }),
+        });
+      // Unused invitation or reset links stop working once an administrator sets the password.
+      await trx('password_resets')
+        .where({ user_id: user.id })
+        .whereNull('used_at')
+        .update({ used_at: new Date() });
+      await this.revokeSessions(user.id, 'admin', trx);
+      await this.ctx.audit.record(
+        {
+          actorId: actor.userId,
+          action: 'user.password_set',
+          entityType: 'user',
+          entityId: user.id,
+          entityLabel: user.email,
+          details: { mustChangePassword: input.mustChangePassword, previousStatus: user.status },
+          ...meta,
+        },
+        trx,
+      );
+    });
+    await this.ctx.realtime.recheckUser(user.id);
     return this.get(uuid);
   }
 
@@ -509,7 +576,7 @@ export class UsersAdminService {
     if (user.status === 'pending') {
       throw conflict(
         'ACCOUNT_PENDING',
-        'This account becomes active when the user sets a password. Resend the invitation instead.',
+        'This account is waiting for its first password. Set a password for it instead.',
       );
     }
     if (user.status !== 'active') {

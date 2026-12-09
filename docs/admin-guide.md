@@ -19,10 +19,11 @@ administrator is asked to set this up straight after signing in.
 
 ## People (Users)
 
-**Invite someone:** Users → *Invite user*. Enter their Employee ID (the staff number they will
-sign in with: letters, digits, `.`, `_`, `-`), work email, name, department and role. They get an
-email with their Employee ID and a link to choose a password (valid 72 hours). Until they use it
-the account shows **Pending**.
+**Add someone:** Users → *Add employee*. Enter their Employee ID (the staff number they will
+sign in with: letters, digits, `.`, `_`, `-`), work email, name, department, role and a starting
+password (type one, or press *Generate*). Nothing is emailed: give them the Employee ID and password
+yourself. The account works straight away. Leave *Ask them to choose their own password the first
+time they sign in* ticked so only they know their password afterwards.
 
 **Change details:** open the person. You can correct the Employee ID (they sign in with the new
 one from then on; tell them), email, name, job title, phone and department.
@@ -34,7 +35,7 @@ Admin) need a department. You can't grant a role ranked as high as or higher tha
 
 | Action | When | Effect |
 |---|---|---|
-| Send password reset | They forgot it | Email with a one-time link; current sessions continue until they reset |
+| Set password | They forgot it, or the account shows **No password yet** | You type or generate a new password and give it to them; they're signed out everywhere and, if ticked, choose their own at next sign-in |
 | Reset two-step verification | Lost phone | They must set it up again at next sign-in |
 | Unlock | Locked after too many failed attempts (Settings → lockout) | They can try again at once |
 | Deactivate | They left, or are on long leave | Signed out everywhere, can't sign in; their documents stay where they are |

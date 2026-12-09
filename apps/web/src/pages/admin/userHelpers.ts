@@ -3,7 +3,7 @@ import type { AdminUser, UserStatus } from '../../api/admin';
 import type { BadgeTone } from '../../components/ui/Badge';
 
 export const STATUS_LABELS: Record<UserStatus, { label: string; tone: BadgeTone }> = {
-  pending: { label: 'Invited', tone: 'warning' },
+  pending: { label: 'No password yet', tone: 'warning' },
   active: { label: 'Active', tone: 'success' },
   locked: { label: 'Locked', tone: 'danger' },
   deactivated: { label: 'Deactivated', tone: 'neutral' },

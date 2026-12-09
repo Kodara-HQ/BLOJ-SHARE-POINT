@@ -20,6 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Field } from '../../components/ui/Field';
 import { SelectField } from '../../components/ui/SelectField';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { PasswordSetter, type PasswordValue } from './PasswordSetter';
 import { assignableRoles, statusOf } from './userHelpers';
 
 const dateTime = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -217,7 +218,7 @@ function RolesEditor({ user }: { user: AdminUser }) {
   );
 }
 
-type Action = 'activate' | 'deactivate' | 'unlock' | 'reset-password' | 'reset-mfa';
+type Action = 'activate' | 'deactivate' | 'unlock' | 'reset-mfa';
 
 const ACTIONS: Record<Action, { label: string; confirm: string; done: string; danger?: boolean }> = {
   deactivate: {
@@ -236,11 +237,6 @@ const ACTIONS: Record<Action, { label: string; confirm: string; done: string; da
     confirm: 'Clears the failed-attempt lockout.',
     done: 'Sign-in unlocked.',
   },
-  'reset-password': {
-    label: 'Send password reset link',
-    confirm: 'Emails a one-time link to choose a new password.',
-    done: 'Link sent.',
-  },
   'reset-mfa': {
     label: 'Reset two-step verification',
     confirm:
@@ -250,6 +246,61 @@ const ACTIONS: Record<Action, { label: string; confirm: string; done: string; da
   },
 };
 
+/** Administrator sets the password directly (no email). Also activates accounts with no password yet. */
+function SetPasswordButton({ user, onDone }: { user: AdminUser; onDone: (message: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState<PasswordValue>({ password: '', mustChangePassword: true });
+  const save = useAdminMutation(() => adminApi.setPassword(user.uuid, value), [adminKeys.users]);
+  const close = () => {
+    setOpen(false);
+    setValue({ password: '', mustChangePassword: true });
+    save.reset();
+  };
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        Set password
+      </Button>
+      {open && (
+        <Dialog
+          title="Set password"
+          description={`For ${user.displayName} (${user.employeeId}). They are signed out everywhere and use this password next time. Give it to them yourself; nothing is emailed.`}
+          onClose={close}
+          footer={
+            <>
+              <Button variant="secondary" onClick={close}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!value.password || save.isPending}
+                onClick={() =>
+                  save.mutate(undefined, {
+                    onSuccess: () => {
+                      onDone(
+                        user.status === 'pending'
+                          ? 'Password set. The account is now active.'
+                          : 'Password set. They have been signed out everywhere.',
+                      );
+                      close();
+                    },
+                  })
+                }
+              >
+                {save.isPending ? 'Saving…' : 'Set password'}
+              </Button>
+            </>
+          }
+        >
+          <div className="space-y-3">
+            <FormError error={save.error} />
+            <PasswordSetter value={value} onChange={setValue} />
+          </div>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 function AccountActions({ user }: { user: AdminUser }) {
   const [pending, setPending] = useState<Action | null>(null);
   const [done, setDone] = useState<string | null>(null);
@@ -257,17 +308,18 @@ function AccountActions({ user }: { user: AdminUser }) {
   const available: Action[] = [
     ...(user.status === 'deactivated' ? (['activate'] as const) : (['deactivate'] as const)),
     ...(user.lockedUntil || user.status === 'locked' ? (['unlock'] as const) : []),
-    ...(user.status !== 'deactivated' ? (['reset-password'] as const) : []),
     ...(user.mfaEnabled ? (['reset-mfa'] as const) : []),
   ];
-  const label = (a: Action) =>
-    a === 'reset-password' && user.status === 'pending' ? 'Resend invitation' : ACTIONS[a].label;
+  const label = (a: Action) => ACTIONS[a].label;
 
   return (
     <div className="space-y-3">
       {done && <Alert tone="success">{done}</Alert>}
       {run.isError && !pending && <FormError error={run.error} />}
       <div className="flex flex-wrap gap-2">
+        {user.status !== 'deactivated' && (
+          <SetPasswordButton user={user} onDone={(message) => setDone(message)} />
+        )}
         {available.map((a) => (
           <Button key={a} variant={ACTIONS[a].danger ? 'danger' : 'secondary'} onClick={() => setPending(a)}>
             {label(a)}

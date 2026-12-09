@@ -27,6 +27,8 @@ const employeeId = z
   .toUpperCase()
   .regex(EMPLOYEE_ID_PATTERN, 'Use letters, digits, dot, dash or underscore (up to 32)');
 const departmentId = z.number().int().positive().nullable();
+const password = z.string().min(1).max(128);
+const mustChangePassword = z.boolean().default(true);
 const roles = z
   .array(z.object({ roleCode: z.enum(ROLE_CODES), departmentId: departmentId.default(null) }))
   .max(20);
@@ -53,9 +55,12 @@ const schemas = {
         phone,
         departmentId: departmentId.optional(),
         roles: roles.default([{ roleCode: 'employee', departmentId: null }]),
+        password,
+        mustChangePassword,
       })
       .strict(),
   },
+  password: { ...uuidParam, body: z.object({ password, mustChangePassword }).strict() },
   update: {
     ...uuidParam,
     body: z
@@ -100,6 +105,10 @@ export function usersAdminRouter(ctx: AppContext): Router {
     res.json(await service.update(await principalOf(ctx, req), params.uuid, body, requestMeta(req)));
   });
 
+  router.post('/users/:uuid/password', ...admin, validate(schemas.password), async (req, res) => {
+    const { params, body } = validated<typeof schemas.password>(req);
+    res.json(await service.setPassword(await principalOf(ctx, req), params.uuid, body, requestMeta(req)));
+  });
   router.put('/users/:uuid/roles', ...admin, validate(schemas.roles), async (req, res) => {
     const { params, body } = validated<typeof schemas.roles>(req);
     res.json(await service.setRoles(await principalOf(ctx, req), params.uuid, body.roles, requestMeta(req)));
