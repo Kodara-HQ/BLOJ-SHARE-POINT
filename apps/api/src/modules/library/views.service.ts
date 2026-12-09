@@ -535,4 +535,102 @@ export class ViewsService extends LibraryBase {
     });
     return moved;
   }
+
+  // -------------------------------------------------------------------------
+  // Delete a user (Super Admin) — docs/03 §14
+  // -------------------------------------------------------------------------
+
+  /**
+   * Permanently deletes a deactivated account. Everything they own (My Documents, items in
+   * department and company libraries, Recycle Bin items) goes to `toUuid` first; access entries
+   * and shares addressed to them are removed; history rows keep their entries and show a
+   * deleted user. Refused while they still have approval work in progress.
+   */
+  async deleteUser(actor: Actor, uuid: string, toUuid: string): Promise<void> {
+    if (!actor.principal.roles.some((r) => r.code === 'super_admin')) {
+      throw forbidden('Only a Super Administrator can delete accounts');
+    }
+    const user = await this.db('users').where({ uuid }).first<
+      | {
+          id: number;
+          status: string;
+          first_name: string;
+          last_name: string;
+          email: string;
+          employee_id: string;
+        }
+      | undefined
+    >('id', 'status', 'first_name', 'last_name', 'email', 'employee_id');
+    if (!user) throw notFound('USER_NOT_FOUND', 'User not found');
+    if (user.id === actor.principal.userId)
+      throw conflict('CANNOT_DELETE_SELF', 'You can’t delete your own account');
+    if (user.status !== 'deactivated') {
+      throw conflict('USER_ACTIVE', 'Deactivate the account first, then delete it');
+    }
+    const openApproval = await this.db('approvals')
+      .where({ submitted_by: user.id })
+      .whereIn('status', ['in_progress', 'changes_requested'])
+      .first('id');
+    const openStep = await this.db('approval_steps as s')
+      .join('approvals as a', 'a.id', 's.approval_id')
+      .where('s.approver_user_id', user.id)
+      .whereIn('a.status', ['in_progress', 'changes_requested'])
+      .whereIn('s.status', ['waiting', 'pending'])
+      .first('s.id');
+    const template = await this.db('approval_workflow_steps')
+      .where({ approver_user_id: user.id })
+      .first('id');
+    if (openApproval || openStep || template) {
+      throw conflict(
+        'HAS_APPROVAL_WORK',
+        template
+          ? 'An approval workflow names this person as an approver. Change the workflow first.'
+          : 'This person still has approvals in progress. Finish, reassign or cancel them first.',
+      );
+    }
+
+    // Moves My Documents into the receiver's library and checks the receiver (active, not the same).
+    const moved = await this.transferOwnership(actor, uuid, toUuid);
+    const to = (await this.db('users').where({ uuid: toUuid }).first<{ id: number }>('id'))!;
+
+    await this.db.transaction(async (trx) => {
+      // Anything else they own, live or in the Recycle Bin, now belongs to the receiver.
+      const documents = await trx('documents').where({ owner_id: user.id }).update({ owner_id: to.id });
+      const root = await trx('folders')
+        .where({ root_key: `personal:${user.id}` })
+        .first<{ id: number } | undefined>('id');
+      if (root) {
+        await trx('favourites').where({ folder_id: root.id }).delete();
+        await trx('document_permissions').where({ folder_id: root.id }).delete();
+        await trx('document_shares').where({ folder_id: root.id }).delete();
+        await trx('folders').where({ id: root.id }).delete();
+      }
+      const folders = await trx('folders').where({ owner_id: user.id }).update({ owner_id: to.id });
+      await trx('document_permissions').where({ principal_user_id: user.id }).delete();
+      await trx('document_shares').where({ target_user_id: user.id }).delete();
+      // Finished approvals keep their steps; only the person link goes.
+      await trx('approval_steps').where({ approver_user_id: user.id }).update({ approver_user_id: null });
+      await trx('users').where({ id: user.id }).delete();
+      await this.ctx.audit.record(
+        {
+          actorId: actor.principal.userId,
+          action: 'user.deleted',
+          entityType: 'user',
+          entityId: user.id,
+          entityLabel: `${user.first_name} ${user.last_name} (${user.employee_id})`,
+          ip: actor.meta.ip,
+          userAgent: actor.meta.userAgent,
+          details: {
+            employeeId: user.employee_id,
+            email: user.email,
+            transferredTo: toUuid,
+            personalLibrary: moved,
+            otherDocuments: documents,
+            otherFolders: folders,
+          },
+        },
+        trx,
+      );
+    });
+  }
 }

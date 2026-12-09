@@ -41,7 +41,10 @@ Admin) need a department. You can't grant a role ranked as high as or higher tha
 | Deactivate | They left, or are on long leave | Signed out everywhere, can't sign in; their documents stay where they are |
 | Activate | They came back | Can sign in again |
 
-Accounts are never deleted, so the history of who did what stays complete. When someone leaves,
+**Delete user** (Super Admin only, on a deactivated person's page): choose who receives their
+documents (including My Documents and the Recycle Bin), type their Employee ID and confirm. This
+can't be undone. The activity log keeps its entries. Deactivating is usually enough; delete when
+the account should disappear completely (test accounts, duplicates). When someone leaves,
 also revoke their VPN access (operations runbook).
 
 ## Departments and groups

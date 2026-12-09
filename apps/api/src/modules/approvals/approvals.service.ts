@@ -32,7 +32,7 @@ interface ApprovalRow {
   document_id: number;
   version_id: number;
   workflow_id: number;
-  submitted_by: number;
+  submitted_by: number | null;
   title: string;
   note: string | null;
   status: ApprovalStatus;
@@ -758,7 +758,7 @@ export class ApprovalsService extends LibraryBase {
         status: r.status,
         document: d ? { uuid: d.uuid, name: d.name, extension: d.extension } : null,
         workflow: wf.get(r.workflow_id)!,
-        submittedBy: users.get(r.submitted_by) ?? null,
+        submittedBy: (r.submitted_by === null ? undefined : users.get(r.submitted_by)) ?? null,
         submittedAt: r.submitted_at.toISOString(),
         completedAt: r.completed_at?.toISOString() ?? null,
         versionNumber: ver.get(r.version_id) ?? 0,

@@ -171,6 +171,60 @@ describe('administration', () => {
     expect(await screen.findByText(/Password set/)).toBeInTheDocument();
   });
 
+  it('lets only a Super Admin delete a deactivated user, after choosing who gets their documents', async () => {
+    const gone = { ...USER, status: 'deactivated' as const };
+    const heir = {
+      ...USER,
+      uuid: '33333333-3333-4333-8333-333333333333',
+      displayName: 'Ama Mensah',
+      employeeId: 'HR-0002',
+    };
+    const calls = mockApi(
+      refreshAs(
+        signedIn({
+          ...COMPANY_ADMIN,
+          roles: [{ code: 'super_admin', name: 'Super Administrator', departmentId: null }],
+        }),
+      ),
+      route('GET', '/departments', { status: 200, body: DEPARTMENTS }),
+      route('GET', `/users/${USER.uuid}`, { status: 200, body: gone }),
+      route('GET', '/users', { status: 200, body: { data: [gone, heir], total: 2 } }),
+      route('DELETE', `/users/${USER.uuid}`, { status: 204 }),
+    );
+    const router = renderApp(`/admin/users/${USER.uuid}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete user' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete user permanently?' });
+    const confirm = within(dialog).getByRole('button', { name: 'Delete user' });
+    expect(confirm).toBeDisabled();
+    await userEvent.selectOptions(
+      within(dialog).getByLabelText('Give their documents to'),
+      'Ama Mensah (HR-0002)',
+    );
+    expect(
+      within(dialog).queryByRole('option', { name: new RegExp(USER.employeeId) }),
+    ).not.toBeInTheDocument();
+    await userEvent.type(
+      within(dialog).getByLabelText(`Type ${USER.employeeId} to confirm`),
+      USER.employeeId.toLowerCase(),
+    );
+    expect(confirm).toBeEnabled();
+    await userEvent.click(confirm);
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE')).toBe(true));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/admin/users'));
+    expect(calls.find((c) => c.method === 'DELETE')?.body).toEqual({ transferToUuid: heir.uuid });
+  });
+
+  it('does not offer Delete user to a Company Admin', async () => {
+    mockApi(
+      refreshAs(signedIn(COMPANY_ADMIN)),
+      route('GET', '/departments', { status: 200, body: DEPARTMENTS }),
+      route('GET', `/users/${USER.uuid}`, { status: 200, body: { ...USER, status: 'deactivated' } }),
+    );
+    renderApp(`/admin/users/${USER.uuid}`);
+    expect(await screen.findByRole('button', { name: 'Reactivate account' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete user' })).not.toBeInTheDocument();
+  });
+
   it('shows a department head only their own department', async () => {
     mockApi(
       refreshAs(

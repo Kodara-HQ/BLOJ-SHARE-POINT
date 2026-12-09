@@ -59,6 +59,7 @@ requestId → pino-http logger → helmet(CSP) → cors(own origin only) → rat
 | POST | `/users/:uuid/activate` · `/deactivate` · `/unlock` · `/reset-password` · `/reset-mfa` | Admin. Deactivation revokes sessions |
 | PUT | `/users/:uuid/roles` | `[{roleCode, departmentId?}]`, enforcing the rank rule |
 | POST | `/users/:uuid/transfer-ownership` | Super Admin: move personal docs to another user |
+| DELETE | `/users/:uuid` | Super Admin: delete a deactivated account, body `{transferToUuid}`. Everything they own goes to that user first (docs/03 §14). `409 USER_ACTIVE` / `CANNOT_DELETE_SELF` / `SAME_USER` / `HAS_APPROVAL_WORK` |
 
 ### 3.3 Departments, groups, roles
 | Method | Path | Notes |

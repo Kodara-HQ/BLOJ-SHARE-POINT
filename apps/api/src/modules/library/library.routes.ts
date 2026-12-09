@@ -116,6 +116,7 @@ const schemas = {
   tags: { query: z.object({ q: z.string().trim().max(50).optional() }) },
   createTag: { body: z.object({ name: z.string().trim().regex(TAG_PATTERN) }).strict() },
   transfer: { ...uuidParam, body: z.object({ toUserUuid: uuid }).strict() },
+  deleteUser: { ...uuidParam, body: z.object({ transferToUuid: uuid }).strict() },
 };
 
 /** RFC 6266 / 5987 Content-Disposition with an ASCII fallback. */
@@ -432,6 +433,11 @@ export function libraryRouter(ctx: AppContext): Router {
   });
   router.get('/categories', signedIn, async (_req, res) => {
     res.json(await views.categories());
+  });
+  router.delete('/users/:uuid', signedIn, validate(schemas.deleteUser), async (req, res) => {
+    const { params, body } = validated<typeof schemas.deleteUser>(req);
+    await views.deleteUser(await actor(req), params.uuid, body.transferToUuid);
+    res.status(204).end();
   });
   router.post('/users/:uuid/transfer-ownership', signedIn, validate(schemas.transfer), async (req, res) => {
     const { params, body } = validated<typeof schemas.transfer>(req);

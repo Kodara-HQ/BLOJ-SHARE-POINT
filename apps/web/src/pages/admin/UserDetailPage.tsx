@@ -20,6 +20,7 @@ import { ErrorState } from '../../components/ui/ErrorState';
 import { Field } from '../../components/ui/Field';
 import { SelectField } from '../../components/ui/SelectField';
 import { Skeleton } from '../../components/ui/Skeleton';
+import { DeleteUser } from './DeleteUser';
 import { PasswordSetter, type PasswordValue } from './PasswordSetter';
 import { assignableRoles, statusOf } from './userHelpers';
 
@@ -412,6 +413,11 @@ export function UserDetailPage() {
             </Card>
             <Card title="Account">
               <AccountActions user={u} />
+              {me.roles.some((r) => r.code === 'super_admin') && (
+                <div className="mt-4 border-t border-slate-200 pt-4">
+                  <DeleteUser user={u} />
+                </div>
+              )}
             </Card>
           </div>
         </div>

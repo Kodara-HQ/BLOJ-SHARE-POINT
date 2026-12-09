@@ -78,8 +78,9 @@ export class NotificationsService {
     private readonly realtime: RealtimeHub,
   ) {}
 
-  async notify(userIds: Iterable<number>, n: NotificationInput, trx: Knex = this.db): Promise<number> {
-    const ids = [...new Set(userIds)].filter((id) => id !== n.actorId);
+  /** Recipients may include null (a deleted account): those are skipped. */
+  async notify(userIds: Iterable<number | null>, n: NotificationInput, trx: Knex = this.db): Promise<number> {
+    const ids = [...new Set(userIds)].filter((id): id is number => id !== null && id !== n.actorId);
     if (!ids.length) return 0;
     const users = await trx('users')
       .whereIn('id', ids)

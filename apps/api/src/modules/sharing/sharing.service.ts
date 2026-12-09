@@ -79,7 +79,7 @@ interface ShareRow {
   id: number;
   folder_id: number | null;
   document_id: number | null;
-  shared_by: number;
+  shared_by: number | null;
   target_user_id: number | null;
   target_department_id: number | null;
   target_group_id: number | null;
@@ -585,7 +585,7 @@ export class SharingService extends LibraryBase {
       message: r.message,
       expiresAt: iso(r.expires_at),
       status: isActive(r, now) ? ('active' as const) : ('expired' as const),
-      sharedBy: sharers.get(r.shared_by) ?? null,
+      sharedBy: (r.shared_by === null ? undefined : sharers.get(r.shared_by)) ?? null,
       createdAt: iso(r.created_at)!,
       ...extra(r),
     }));
@@ -779,7 +779,7 @@ export class SharingService extends LibraryBase {
       const key = r.document_id !== null ? `d${r.document_id}` : `f${r.folder_id}`;
       const prev = info.get(key);
       info.set(key, {
-        sharedBy: prev?.sharedBy ?? sharers.get(r.shared_by) ?? null,
+        sharedBy: prev?.sharedBy ?? (r.shared_by === null ? undefined : sharers.get(r.shared_by)) ?? null,
         sharedAt: prev?.sharedAt ?? iso(r.created_at)!,
         expiresAt: prev ? latest(prev.expiresAt, iso(r.expires_at)) : iso(r.expires_at),
         canEdit: Boolean(prev?.canEdit) || Boolean(r.can_edit),

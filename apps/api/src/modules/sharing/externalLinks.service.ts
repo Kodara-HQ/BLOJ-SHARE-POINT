@@ -29,7 +29,7 @@ interface LinkRow {
   max_downloads: number | null;
   download_count: number;
   expires_at: Date;
-  created_by: number;
+  created_by: number | null;
   created_at: Date;
   revoked_at: Date | null;
 }
@@ -193,7 +193,7 @@ export class ExternalLinksService extends LibraryBase {
   }
 
   private async dtos(rows: LinkRow[]): Promise<ExternalLinkDto[]> {
-    const ids = [...new Set(rows.map((r) => r.created_by))];
+    const ids = [...new Set(rows.map((r) => r.created_by))].filter((id): id is number => id !== null);
     const users = ids.length
       ? await this.db('users')
           .whereIn('id', ids)
@@ -221,7 +221,7 @@ export class ExternalLinksService extends LibraryBase {
           : r.max_downloads !== null && r.download_count >= r.max_downloads
             ? 'exhausted'
             : 'active',
-      createdBy: byId.get(r.created_by) ?? null,
+      createdBy: (r.created_by === null ? undefined : byId.get(r.created_by)) ?? null,
       createdAt: new Date(r.created_at).toISOString(),
     }));
   }

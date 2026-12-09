@@ -109,7 +109,10 @@ describe.skipIf(!hasTestDb)('library & storage (HTTP + MySQL)', () => {
         request(app).post(`/api/v1${p}`).set('Authorization', auth).send(body),
       patch: (p: string, body: object) =>
         request(app).patch(`/api/v1${p}`).set('Authorization', auth).send(body),
-      delete: (p: string) => request(app).delete(`/api/v1${p}`).set('Authorization', auth),
+      delete: (p: string, body?: object) => {
+        const r = request(app).delete(`/api/v1${p}`).set('Authorization', auth);
+        return body ? r.send(body) : r;
+      },
       upload: (folderUuid: string, files: { name: string; data: Buffer }[], conflict?: string) => {
         let r = request(app)
           .post(`/api/v1/documents/upload?folderUuid=${folderUuid}${conflict ? `&conflict=${conflict}` : ''}`)
@@ -634,6 +637,85 @@ describe.skipIf(!hasTestDb)('library & storage (HTTP + MySQL)', () => {
       expect(inside.body.folders.map((f: { name: string }) => f.name)).toEqual(['Projects']);
       expect(inside.body.documents.map((d: { name: string }) => d.name)).toEqual(['loose.pdf']);
       expect((await leaver.get('/views/my-documents')).body).toHaveLength(0);
+    });
+  });
+
+  describe('delete a user', () => {
+    it('Super Admin deletes a deactivated account; everything they own goes to the chosen person', async () => {
+      const leaver = await actor();
+      const heir = await actor();
+      const colleague = await actor();
+      const admin = await actor([{ code: 'super_admin' }]);
+      const companyAdmin = await actor([{ code: 'company_admin' }]);
+      const personal = await library(leaver, 'personal');
+      const dept = await library(leaver, 'department');
+      await uploadOne(leaver, personal, 'mine.pdf', PDF);
+      const shared = (await uploadOne(leaver, dept, 'team.pdf', PDF)).uuid;
+      const binned = (await uploadOne(leaver, dept, 'old.pdf', PDF)).uuid;
+      expect((await leaver.delete(`/documents/${binned}`)).status).toBeLessThan(300);
+      // Something shared with the leaver, and something the leaver shared.
+      const theirs = (await uploadOne(colleague, await library(colleague, 'personal'), 'c.pdf', PDF)).uuid;
+      const docId = async (u: string) =>
+        (await db('documents').where({ uuid: u }).first<{ id: number }>('id')).id;
+      await db('document_shares').insert([
+        { document_id: await docId(theirs), target_user_id: leaver.id, shared_by: colleague.id, can_view: 1 },
+        { document_id: await docId(shared), target_user_id: colleague.id, shared_by: leaver.id, can_view: 1 },
+      ]);
+      const body = { transferToUuid: heir.uuid };
+
+      // Only Super Admin; never yourself; deactivate first; receiver must be someone else.
+      expect((await companyAdmin.delete(`/users/${leaver.uuid}`, body)).status).toBe(403);
+      expect((await admin.delete(`/users/${admin.uuid}`, body)).body.error.code).toBe('CANNOT_DELETE_SELF');
+      expect((await admin.delete(`/users/${leaver.uuid}`, body)).body.error.code).toBe('USER_ACTIVE');
+      await db('users').where({ id: leaver.id }).update({ status: 'deactivated' });
+      expect(
+        (await admin.delete(`/users/${leaver.uuid}`, { transferToUuid: leaver.uuid })).body.error.code,
+      ).toBe('SAME_USER');
+      expect((await admin.delete(`/users/${leaver.uuid}`)).status).toBe(400);
+
+      // A workflow that names them blocks the delete until it is changed.
+      const [wf] = await db('approval_workflows').insert({ name: 'Named approver' });
+      await db('approval_workflow_steps').insert({
+        workflow_id: wf,
+        step_order: 1,
+        name: 'Leaver',
+        approver_type: 'user',
+        approver_user_id: leaver.id,
+      });
+      expect((await admin.delete(`/users/${leaver.uuid}`, body)).body.error.code).toBe('HAS_APPROVAL_WORK');
+      await db('approval_workflows').where({ id: wf }).delete();
+
+      const res = await admin.delete(`/users/${leaver.uuid}`, body);
+      expect(res.status).toBe(204);
+      expect(await db('users').where({ id: leaver.id }).first()).toBeUndefined();
+      const owners = await db('documents').whereIn('uuid', [shared, binned]).pluck('owner_id');
+      expect(owners).toEqual([heir.id, heir.id]);
+      expect(
+        await db('folders')
+          .where({ root_key: `personal:${leaver.id}` })
+          .first(),
+      ).toBeUndefined();
+      const heirRoot = await library(heir, 'personal');
+      const holder = (await heir.get(`/folders/${heirRoot}/children`)).body.folders[0];
+      expect(holder.name).toMatch(/^From /);
+      expect(
+        (await heir.get(`/folders/${holder.uuid}/children`)).body.documents.map(
+          (d: { name: string }) => d.name,
+        ),
+      ).toEqual(['mine.pdf']);
+      // Shares to them are gone; their own share stays, with no sharer.
+      expect(await db('document_shares').where({ target_user_id: leaver.id })).toHaveLength(0);
+      const teamDoc = (await db('documents').where({ uuid: shared }).first<{ id: number }>('id')).id;
+      const kept = await db('document_shares').where({ document_id: teamDoc, target_user_id: colleague.id });
+      expect(kept).toHaveLength(1);
+      expect(kept[0].shared_by).toBeNull();
+      expect(
+        (
+          await db('activity_logs')
+            .where({ action: 'user.deleted' })
+            .first<{ entity_label: string }>('entity_label')
+        ).entity_label,
+      ).toContain(leaver.employeeId);
     });
   });
 });

@@ -198,3 +198,14 @@ People sign in with their **Employee ID and password**; the email address is no 
 ## 13. Administrator-created accounts
 
 Administrators (`admin.users.manage`) **create accounts directly; no invitation email is sent.** *Add employee* takes the Employee ID, email, name, department, role and a **starting password** (typed or generated, checked against the password policy). The account is `active` at once. By default *Ask them to choose their own password the first time they sign in* is ticked, which sets `must_change_password`, so their first sign-in leads straight to choosing a new password. The administrator hands the Employee ID and password over in person. *Set password* on a person's page does the same for an existing account: it replaces the password, activates an account that was still waiting for an invitation, clears a lockout, makes unused reset or invitation links useless and signs the person out everywhere. The password itself is never written to the audit log (`user.created` / `user.password_set` record only whether a change is required). Forgot-password by email still works for people who have an email address on file.
+
+## 14. Deleting users
+
+Only a **Super Admin** can delete an account (`DELETE /users/:uuid` with `transferToUuid`), and only after it has been **deactivated**. Nobody can delete their own account. On the person's page the Super Admin chooses who receives their documents and types the Employee ID to confirm.
+
+- **Documents are never lost.** My Documents moves into the receiver's library as a "From <name>" folder (the same as *Transfer ownership*). Everything else they own, in department and company libraries and in the Recycle Bin, changes owner to the receiver. Their empty personal library root is removed.
+- **Access to them is removed:** permission entries and shares addressed to the person are deleted.
+- **History stays.** Activity log entries, approval runs and comments, shares and external links they created keep their rows. The link to the account is cleared (migration `0013_deletable_users` made those columns nullable with `ON DELETE SET NULL`), so the app shows no name there. A `user.deleted` log entry records their name, Employee ID, email and the receiver.
+- **Refused** (`409 HAS_APPROVAL_WORK`) while they have an approval in progress that they submitted or must still decide, or while an approval workflow names them as an approver. Finish or cancel the approval, or change the workflow, first.
+- Sign-in history, sessions, notifications, roles and group memberships go with the account.
+
